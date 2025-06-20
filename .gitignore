@@ -27,4 +27,5 @@ RootEventDataDict*
 # file with suffix '~'
 *~
 
-
+#vim swap file
+.swp

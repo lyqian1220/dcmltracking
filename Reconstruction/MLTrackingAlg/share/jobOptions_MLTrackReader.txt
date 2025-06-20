@@ -1,0 +1,6 @@
+#include "$RAWDATAPROVIDERSVCROOT/share/jobOptions_RawDataProviderSvc.txt"
+#include "$MDCCALIBFUNSVCROOT/share/job_MdcCalibFunSvc.txt"
+
+ApplicationMgr.ExtSvc += { "MdcGeomSvc" };
+ApplicationMgr.DLLs += { "MLTrackReader", "MdcGeomSvc" };
+ApplicationMgr.TopAlg += { "MLTrackReader" };

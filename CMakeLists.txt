@@ -13,9 +13,9 @@ find_package(BOSS REQUIRED)
 set(TARGET_BOSS_VERSION "8.0.0-pre2")
 
 if(NOT BOSS_VERSION STREQUAL ${TARGET_BOSS_VERSION})
-    message(FATAL_ERROR "BOSS version mismatch: expected ${TARGET_BOSS_VERSION}, found ${BOSS_VERSION}")
+  message(FATAL_ERROR "BOSS version mismatch: expected ${TARGET_BOSS_VERSION}, found ${BOSS_VERSION}")
 else()
-    message(STATUS "Found BOSS: ${BOSS_VERSION}")
+  message(STATUS "Found BOSS: ${BOSS_VERSION}")
 endif()
 
 #[============================================[

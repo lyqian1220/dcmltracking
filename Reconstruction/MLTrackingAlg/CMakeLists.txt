@@ -1,0 +1,16 @@
+boss_add_module(MLTrackingAlg
+    SOURCES
+        src/MLTrackingAlgBase.cxx
+        src/MLTrackingAlg.cxx
+        src/MLTrackReader.cxx
+    LINK
+        EventModel
+        Gaudi::GaudiKernel
+        McTruth
+        MdcCalibFunSvcLib
+        MdcGeomSvcLib
+        MdcRecEvent
+        RawDataProviderSvcLib
+        ReconEvent
+        VertexFit
+)
