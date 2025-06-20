@@ -1,0 +1,30 @@
+# Cache from IDEs
+.vscode
+.idea
+
+# Cache from clangd
+.cache
+
+# Cache from `boss-build`
+.build_cache.json
+
+# For temporary test files
+_test
+
+# Build directories
+build*
+BuildArea*
+
+# Installation directories
+InstallArea*
+
+# Developer's temporary packages
+TempPackage
+
+# RootEventData
+RootEventDataDict*
+
+# file with suffix '~'
+*~
+
+
