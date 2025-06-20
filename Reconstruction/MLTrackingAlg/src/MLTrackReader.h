@@ -10,7 +10,6 @@
 /// and provides access to these collections.
 ///
 
-
 class MLTrackReader : public MLTrackingAlgBase
 {
 public:
@@ -34,6 +33,6 @@ private:
     void readTracksFromCSV(const std::string filename); // read tracks from csv file
 
     void storeTrack();
-    void storeHits(int trackId, HitRefVec &hitRefVec);
+    void storeHits(int currentTrackId, HitRefVec &hitRefVec, int &nSt);
 };
 #endif

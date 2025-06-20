@@ -11,6 +11,8 @@
 
 class IMdcGeomSvc;
 class IRawDataProviderSvc;
+class IMdcCalibFunSvc;
+class MdcDigi;
 
 class MLTrackingAlgBase : public Algorithm
 {
@@ -53,16 +55,20 @@ public:
 protected:
     IMdcGeomSvc *m_mdcGeomSvc;
     IRawDataProviderSvc *m_rawDataProviderSvc;
+    IMdcCalibFunSvc * m_mdcCalibFunSvc;
     Event::EventHeader *m_eventHeader;
     int m_debug{false};
     bool m_isMdcGeomSvcNotInit{true}; // Flag to check if MdcGeomSvc is initialized
     RecMdcHitCol *m_recMdcHitCol;
     RecMdcTrackCol *m_recMdcTrackCol;
+    std::map<int, MdcDigi*> m_mdcDigiMap; // Map to hold MdcDigi objects by their gid
 
+    void createDigiMap();
     void convertToRecMdcTrack(const Track &track, RecMdcTrack &recMdcTrack);
-    void convertToRecMdcHit(const Hit &hit, RecMdcHit &recMdcHit);
+    void convertToRecMdcHit(const Hit hit, RecMdcHit &recMdcHit);
 
 private:
+    StatusCode initializeMdcCalibFunSvc();
     StatusCode initializeMdcGeomSvc();
     StatusCode prepareTDS();
 
