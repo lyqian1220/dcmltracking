@@ -1,0 +1,97 @@
+########################################################
+#       Macro card to run BOOST
+########################################################
+
+#/generator/name tester
+#/generator/tester   1   geantino   0 0   0 0   1 0   0 0 0
+
+#0: no noise; 1: add noise; Default 0
+#/mdc/noise/flag 0
+#/mdc/noise/type 3
+#/mdc/noise/level 0.2
+
+#0: from CalFunSvc, "/mdc/eff/eff" command will be ignored;  
+#1: If you want to set eff. by hand.  Default: 0
+#/mdc/eff/flag 1
+
+#First parameter is layer no. , range -1,0-42.    "-1" means all layers.
+#Second is eff. value, default is 1. 
+#/mdc/eff/eff -1 1.
+
+/process/inactivate Decay
+#/process/inactivate Decay pi0
+#/process/inactivate Decay pi+
+#/process/inactivate Decay pi-
+#/process/inactivate eBrem e+
+#/process/inactivate eBrem e-
+#/process/inactivate hBrems pi+
+#/process/inactivate hBrems pi-
+#/process/inactivate PionPlusInelastic pi+
+#/process/inactivate PionMinusInelastic pi-
+#/process/inactivate pi+Inelastic
+#/process/inactivate pi-Inelastic
+#/process/inactivate G4LEPionPlusInelastic
+#/process/inactivate G4LEPionMinusInelastic
+#/process/inactivate ProtonInelastic
+#/process/inactivate G4LEProtonInelastic
+#/process/inactivate G4HEProtonInelastic
+#/process/inactivate ion
+#/process/inactivate msc
+#/process/inactivate hIoni
+#/run/initialize
+
+#EM
+#G4ComptonScattering
+/process/inactivate compt
+#G4PhotoElectricEffect
+/process/inactivate phot
+#G4GammaConversion
+/process/inactivate conv
+
+#hadron
+#pi+pi-
+#G4PionPlusInelasticProcess
+#/process/inactivate pi+Inelastic
+#/process/inactivate pi-Inelastic
+/process/inactivate PionPlusInelastic
+/process/inactivate PionMinusInelastic
+/process/inactivate G4LEPionPlusInelastic
+/process/inactivate G4HEPionMinusInelastic
+
+#K+K-
+/process/inactivate KaonPlusInelastic
+/process/inactivate KaonMinusInelastic
+/process/inactivate G4LEKaonPlusInelastic
+/process/inactivate G4LEKaonMiusInelastic
+/process/inactivate G4HEKaonPlusInelastic
+/process/inactivate G4HEKaonMiusInelastic
+
+#K0
+/process/inactivate KaonZeroLInelastic
+#proton
+/process/inactivate ProtonInelastic
+/process/inactivate G4LEProtonInelastic
+/process/inactivate G4HEProtonInelastic
+/process/inactivate AntiProtonInelastic
+/process/inactivate G4LEAntiProtonInelastic
+/process/inactivate G4HEAntiProtonInelastic
+/process/inactivate AntiProtonAnnihilationAtRest
+
+#Neutron
+/process/inactivate NeutronInelastic
+/process/inactivate AntiNeutronInelastic
+#Muon
+/process/inactivate MuPairProd
+/process/inactivate MuonMinusCaptureAtRest
+#Lamda
+/process/inactivate LambdaInelasti
+#Deuteron
+/process/inactivate DeuteronInelasticc
+/process/inactivate CHIPSNuclearCaptureAtRest
+/process/inactivate PhotonInelastic
+/process/inactivate hElastic
+/process/inactivate PositronNuclear
+/process/inactivate ElectroNuclear
+/process/inactivate muMinusCaptureAtRest
+/process/inactivate CHIPS_Inelastic
+/run/initialize

@@ -11,7 +11,7 @@
 #include "$ROOTIOROOT/share/jobOptions_Digi2Root_MC_MDC.txt"
 #include "$CALIBSVCROOT/share/calibConfig_rec_mc.txt"
 
-BesRndmGenSvc.RndmSeed = 100;
+BesRndmGenSvc.RndmSeed = SEED;
 
 //Set output level threshold (2=DEBUG, 3=INFO, 4=WARNING, 5=ERROR, 6=FATAL )
 MessageSvc.OutputLevel = 5;
