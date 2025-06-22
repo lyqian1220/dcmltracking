@@ -13,7 +13,7 @@ dump_evtmax = -1
 
 # 定义粒子 PDG 码列表
 particle = ["-11", "11", "-13", "13", "211", "-211", "321", "-321", "2212", "-2212"]
-particle_name = ["e-", "e+", "mu-", "mu+", "pion+", "pion-", "Kion+", "Kion-", "proton", "anti-proton"]
+particle_name = ["e-", "e+", "mu-", "mu+", "pion+", "pion-", "Kaon+", "Kaon-", "proton", "anti-proton"]
 
 base_seed = int(datetime.datetime.now().timestamp())
 
