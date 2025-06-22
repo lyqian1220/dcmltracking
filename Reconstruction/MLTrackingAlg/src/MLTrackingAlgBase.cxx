@@ -30,7 +30,6 @@ DECLARE_COMPONENT(MLTrackingAlgBase)
 
 MLTrackingAlgBase::MLTrackingAlgBase(const std::string &name, ISvcLocator *pSvcLocator) : Algorithm(name, pSvcLocator)
 {
-    declareProperty("debug", m_debug = false);
 }
 
 StatusCode MLTrackingAlgBase::initialize()

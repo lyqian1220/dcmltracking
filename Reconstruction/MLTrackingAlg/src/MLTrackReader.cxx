@@ -35,6 +35,7 @@ MLTrackReader::MLTrackReader(const std::string &name, ISvcLocator *pSvcLocator) 
     declareProperty("MLTrackFile", m_MLTrackFile = "results.csv");
     declareProperty("MLHitsFile", m_MLHitsFile = "hits.csv");
     declareProperty("evtMax", m_evtMax = 10000);
+    declareProperty("debug", m_debug = false);
 }
 
 StatusCode MLTrackReader::initialize()

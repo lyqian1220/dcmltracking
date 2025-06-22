@@ -6,8 +6,8 @@ ApplicationMgr.TopAlg += {"SingleParticleGun"};
 SingleParticleGun.PdgCode = "PARTICLEPDG";
 SingleParticleGun.MinPt = 0.15;
 SingleParticleGun.MaxPt = 1.5;
-SingleParticleGun.MincosTheta = -0.93;
-SingleParticleGun.MaxcosTheta = 0.93;
+SingleParticleGun.MinTheta = 2.7652092;//-0.93
+SingleParticleGun.MaxTheta = 0.37638348;//0.93
 SingleParticleGun.ModePt = 3;//FixedMode = 1, GaussMode = 2,FlatMode  = 3
 SingleParticleGun.ModePhi = 3;
 SingleParticleGun.ModeTheta = 3;

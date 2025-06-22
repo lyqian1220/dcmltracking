@@ -1,0 +1,14 @@
+2025-06-22 Zhang Yao <zhangyao@ihep.ac.cn>
+    * Add vertex mode
+
+
+2006-03-06 Li Weidong  <liwd@ihep.ac.cn>
+	* Migration to Gaudi V16R4 
+	
+
+	
+2004-09-28  Li Weidong  <liwd@mail.ihep.ac.cn>
+
+	* First import of the package
+	
+

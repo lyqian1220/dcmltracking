@@ -7,6 +7,7 @@ project(BES3User LANGUAGES CXX C Fortran)
 ]============================================]
 find_package(BOSS REQUIRED)
 
+
 #[============================================[
      Replace 8.x.x with the actual version
 ]============================================]
@@ -21,5 +22,5 @@ endif()
 #[============================================[
             Add your packages here
 ]============================================]
-#add_subdirectory(Simulation)
+add_subdirectory(Generator)
 add_subdirectory(Reconstruction)
