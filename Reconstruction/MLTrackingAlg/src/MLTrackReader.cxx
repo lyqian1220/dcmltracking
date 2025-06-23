@@ -35,6 +35,7 @@ MLTrackReader::MLTrackReader(const std::string &name, ISvcLocator *pSvcLocator) 
     declareProperty("MLTrackFile", m_MLTrackFile = "results.csv");
     declareProperty("MLHitsFile", m_MLHitsFile = "hits.csv");
     declareProperty("evtMax", m_evtMax = 10000);
+    declareProperty("debug", m_debug = false);
 }
 
 StatusCode MLTrackReader::initialize()
@@ -92,7 +93,7 @@ StatusCode MLTrackReader::execute()
 
     if (m_debug)
     {
-        std::cout << "evt_label:  " << evt_label << std::endl;
+        //std::cout << "evt_label:  " << evt_label << std::endl;
         MdcDigiVec mdcDigiVec = m_rawDataProviderSvc->getMdcDigiVec();
         MdcDigiVec::iterator iter = mdcDigiVec.begin();
         for (; iter != mdcDigiVec.end(); iter++)
@@ -102,7 +103,7 @@ StatusCode MLTrackReader::execute()
             unsigned cell = MdcID::wire(mdcDigi->identify());
             int gid = m_mdcGeomSvc->Wire(layer, cell)->Id();
             Identifier mdcId = MdcID::wire_id(layer, cell);
-            std::cout << "mdcDigi::layer:" << layer << " cell:" << cell << " mdcId:" << mdcId.get_value() << std::endl;
+            //std::cout << "mdcDigi::layer:" << layer << " cell:" << cell << " mdcId:" << mdcId.get_value() << std::endl;
         }
     }
 
@@ -119,6 +120,8 @@ StatusCode MLTrackReader::execute()
         return StatusCode::SUCCESS;
     }
 
+    /// Store tracks to RecMdcTrackCol
+    storeTrack();
 
     ++m_iEvent;
     return StatusCode::SUCCESS;
@@ -151,12 +154,16 @@ void MLTrackReader::readTracksFromCSV(const std::string fileName)
                 row.push_back(cell);
             }
 
-            // data: event,t_event,t_particle,rec_trackIndex,purity,efficiency,nHitsRecOnMcParticle,nHitsOnMcParticle,allHitsRec,track,beta_sel,momx,momy,momz,posx,posy,posz,charge
+            // data: run,event,t_event,t_particle,rec_trackIndex,purity,efficiency,nHitsRecOnMcParticle,nHitsOnMcParticle,allHitsRec,track,beta_sel,momx,momy,momz,posx,posy,posz,charge
             // set Track(recTrackId, nHits, momX, momY, momZ, posX, posY, posZ, charge);
-            int event = std::stoi(row[0]);
+            //int runNumber = std::stoi(row[0]);
+            //long eventNumber = static_cast<long>(std::stoi(row[2]));
+            //int runNumber = 9989;
+            //long eventNumber = static_cast<long>(std::stoi(row[1]));
+            //long evt_label = eventNumber * 1000000LL + runNumber;
             long t_event = static_cast<long>(std::stoi(row[1]));
             long run = static_cast<long>(9989);
-            long evt_label = t_event * 1000000LL + run;
+            long evt_label = run * 1000000LL + t_event;
 
             int recTrackId = std::stoi(row[9]);
             Track track = {
@@ -186,7 +193,7 @@ void MLTrackReader::readTracksFromCSV(const std::string fileName)
         exit(1);
     }
 
-    if (m_debug)
+    if (m_debug>10)
     {
         std::cout << "===read tracks map===" << std::endl;
         for (auto &outerPair : m_trackMap)
@@ -238,15 +245,19 @@ void MLTrackReader::readHitsFromCSV(const std::string fileName)
                 row.push_back(cell);
             }
 
+            // Data: run,event,t_event,t_particle,t_trackIndex,recTrackId,if_cond,p_beta,if_rec,p_momx,p_momy,p_momz,p_posx,p_posy,p_posz,
+            // p_charge,t_gid,t_middle_x,t_middle_y,t_rawdriftDist,t_rawD    riftDistErr,t_tdc,p_ccoords_0,p_ccoords_1,p_ccoords_2
+            //int runNumber = std::stoi(row[0]);
+            //long eventNumber = static_cast<long>(std::stoi(row[2]));
+            //int runNumber = 9989;
+            //long eventNumber = static_cast<long>(std::stoi(row[1]));
+            //long evt_label = eventNumber * 1000000LL + runNumber;
             long t_event = static_cast<long>(std::stoi(row[1]));
             long run = static_cast<long>(9989);
-            long evt_label = t_event * 1000000LL + run;
+            long evt_label = run * 1000000LL + t_event;
 
             if (1 == std::stoi(row[7])) // ifRec == 1
             {
-                // event,t_event,t_particle,t_trackIndex,recTrackId,if_cond,p_beta,if_rec,p_momx,p_momy,p_momz,p_posx,p_posy,p_posz,
-                // p_charge,t_gid,t_middle_x,t_middle_y,t_rawdriftDist,t_rawD    riftDistErr,t_tdc,p_ccoords_0,p_ccoords_1,p_ccoords_2
-                // Hit hit = {recTrackId, trackIndex, if_rec, gid, driftDist, driftDistErr, tdc, charge, posz};
                 int recTrackId = std::stoi(row[4]);
                 Hit hit = {
                     recTrackId,
@@ -273,7 +284,7 @@ void MLTrackReader::readHitsFromCSV(const std::string fileName)
         exit(1);
     }
 
-    if (m_debug)
+    if (m_debug >10)
     {
         std::cout << "===read hits map===" << std::endl;
         for (auto &outerPair : m_hitsMap)
@@ -306,94 +317,36 @@ void MLTrackReader::storeTrack()
     for (auto &track : m_trackMapIter->second)
     {
 
-        // std::cout << "This is track  " <<track.recTrackId << std::endl;
+        if (m_debug)
+        {
+            std::cout << "Store track " << track.recTrackId << std::endl;
+        }
 
         RecMdcTrack *recMdcTrack = new RecMdcTrack();
 
-        int trackId = track.recTrackId;
-        double px = track.momX;
-        double py = track.momY;
-        double pz = track.momZ;
-        double x = track.posX;
-        double y = track.posY;
-        double z = track.posZ;
-        double q = track.charge;
-        double pt = std::sqrt(px * px + py * py);
-
-        VFHelix helixOrigin(HepPoint3D(x, y, z), HepPoint3D(px, py, pz), q);
-        helixOrigin.pivot(HepPoint3D(0., 0., 0.));
-
-        double errorMat[15];
-        for (int i = 0; i < 15; ++i)
-        {
-            errorMat[i] = 10;
-        }
-        recMdcTrack->setTrackId(trackId);
-        recMdcTrack->setHelix(helixOrigin.a());
-        recMdcTrack->setCharge(q);
-        recMdcTrack->setPxy(helixOrigin.momentum().perp());
-        recMdcTrack->setPx(helixOrigin.momentum().x());
-        recMdcTrack->setPy(helixOrigin.momentum().y());
-        recMdcTrack->setPz(helixOrigin.momentum().z());
-        recMdcTrack->setP(helixOrigin.momentum().mag());
-        recMdcTrack->setTheta(helixOrigin.momentum().theta());
-        recMdcTrack->setPhi(helixOrigin.momentum().phi());
-
-        // recMdcTrack->setPoca(poca);
-        // recMdcTrack->setX(poca.x());//poca
-        // recMdcTrack->setY(poca.y());
-        // recMdcTrack->setZ(poca.z());
-        // recMdcTrack->setR(sqrt(poca.x()*poca.x() + poca.y()*poca.y()));
-        recMdcTrack->setPivot(HepPoint3D(0., 0., 0.));
-        recMdcTrack->setVX0(0.); // pivot
-        recMdcTrack->setVY0(0.);
-        recMdcTrack->setVZ0(0.);
-
-
-        recMdcTrack->setError(errorMat);
-        recMdcTrack->setChi2(0);
-        recMdcTrack->setNdof(track.nHits - 5);
-        recMdcTrack->setStat(5);
-        // recMdcTrack->setNster(nSt);
-        recMdcTrack->setNhits(track.nHits);
-
+        // Set RecMdcTrack properties
+        convertToRecMdcTrack(track, *recMdcTrack);
 
         // Store hits to RecMdcHitCol
         HitRefVec hitRefVec;
-        int nSt = 0; // Initialize the number of stereo hits
-        storeHits(trackId, hitRefVec, nSt);
-        recMdcTrack->setNster(nSt);
+        storeHits(track.recTrackId, hitRefVec);
         recMdcTrack->setVecHits(hitRefVec);
-
-
-        if (m_debug)
-        {
-            std::cout << " Iteration of HitsList ===" << std::endl;
-            std::cout << "m_recMdcHitCol size:" << m_recMdcHitCol->size() << std::endl;
-
-            // int hitIndex = -1;
-            // for (auto it = m_recMdcHitCol->begin(); it != m_recMdcHitCol->end(); ++it)
-            // {
-            //     const RecMdcHit *hit = *it;
-                // std::cout << "Hit #" << ++hitIndex << ":" << std::endl;
-                // std::cout << "Track ID: " << hit->getTrkId() << std::endl;
-                // std::cout << "gid: " << hit->getMdcId() << std::endl;
-                // std::cout << "tdc: " << hit->getTdc() << std::endl;
-                // std::cout << "driftDistLeft: " << hit->getDriftDistLeft() << std::endl;
-                // std::cout << "driftDistRight: " << hit->getDriftDistRight() << std::endl;
-
-            // }
-        }
-
-        // recMdcTrack->setVecHits(hitRefVec);
-
         m_recMdcTrackCol->push_back(recMdcTrack);
 
-
         if (m_debug)
         {
-            std::cout << " Iteration of TrackList ===" << std::endl;
-            std::cout << "m_recMdcTrackCol size:" << m_recMdcTrackCol->size() << std::endl;
+            std::cout << " HitsList ===" << std::endl;
+            std::cout << "hitList size:" << m_recMdcHitCol->size() << std::endl;
+            for (auto it = m_recMdcHitCol->begin(); it != m_recMdcHitCol->end(); ++it)
+            {
+                const RecMdcHit *hit = *it;
+                std::cout << "Track ID: " << hit->getTrkId() << std::endl;
+                std::cout << "tdc: " << hit->getTdc() << std::endl;
+                std::cout << "driftDistLeft: " << hit->getDriftDistLeft() << std::endl;
+                std::cout << "driftDistRight: " << hit->getDriftDistRight() << std::endl;
+            }
+            std::cout << " TrackList ===" << std::endl;
+            std::cout << "trackList size:" << m_recMdcTrackCol->size() << std::endl;
             for (auto it = m_recMdcTrackCol->begin(); it != m_recMdcTrackCol->end(); ++it)
             {
                 const auto &track = *it;
@@ -403,39 +356,30 @@ void MLTrackReader::storeTrack()
                 std::cout << "  Momentum Z: " << track->pz() << std::endl;
             }
         }
-
     }
 } // end of storeTrack
 
-void MLTrackReader::storeHits(int currentTrackId, HitRefVec &hitRefVec, int &nSt)
+void MLTrackReader::storeHits(int currentTrackId, HitRefVec &hitRefVec)
 {
 
     auto it = m_hitsMapIter->second.find(currentTrackId);
-    if (it == m_hitsMapIter->second.end())
+    if (it != m_hitsMapIter->second.end())
+    {
+
+        const Hits &hits = it->second;
+        for (const Hit &hit : hits)
+        {
+            RecMdcHit *recMdcHit = new RecMdcHit();
+
+            // Convert Hit to RecMdcHit
+            convertToRecMdcHit(hit, *recMdcHit);
+
+            m_recMdcHitCol->push_back(recMdcHit);
+            hitRefVec.push_back(SmartRef<RecMdcHit>(recMdcHit));
+        }
+    }
+    else
     {
         std::cout << "No hits found for track ID: " << currentTrackId << std::endl;
-        return;
     }
-
-    Hits &hits = it->second;
-    // sort
-    std::sort(hits.begin(), hits.end(), [](MLTrackingAlgBase::Hit& a, MLTrackingAlgBase::Hit& b) {
-            return a.gid < b.gid;
-            });
-
-    /// loop over hits
-    for (const Hit &hit : hits)
-    {
-      RecMdcHit *recMdcHit = new RecMdcHit();
-
-      // Convert Hit to RecMdcHit
-      convertToRecMdcHit(hit, *recMdcHit);
-      if(m_mdcGeomSvc->Wire(hit.gid)->Lyr()->Sup()->Type()) {
-        ++nSt;
-      }
-
-      m_recMdcHitCol->push_back(recMdcHit);
-      hitRefVec.push_back(SmartRef<RecMdcHit>(recMdcHit));
-    }
-    return;
 } // end of storeHits
