@@ -24,3 +24,6 @@ endif()
 ]============================================]
 add_subdirectory(Generator)
 add_subdirectory(Reconstruction)
+add_subdirectory(Simulation)
+add_subdirectory(Mdc)
+add_subdirectory(Utilities)
