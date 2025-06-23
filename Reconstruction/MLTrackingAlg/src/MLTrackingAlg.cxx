@@ -76,12 +76,16 @@ StatusCode MLTrackingAlg::execute()
     {
         return StatusCode::FAILURE;
     }
+    if( m_debug ){
+        std::cout<<"run "<<m_eventHeader->runNumber()<<" event "<<m_eventHeader->eventNumber()<<std::endl;
+    }
 
     // TODO get MdcDigi and call ML tracking model to do the inference and get tracks and hits
     Tracks tracks;
     Hits inputHits;
 
     inference(tracks, inputHits);
+    std::cout<<__LINE__<<std::endl;
 
     return StatusCode::SUCCESS;
 }
@@ -164,10 +168,9 @@ void MLTrackingAlg::inference(Tracks tracks, Hits hits)
         std::cerr << "There is an error during inference\n";
     }
 
+    // Clear
     Py_XDECREF(pResult);
     Py_XDECREF(pArgs);
-    Py_XDECREF(m_pFunc);
-    Py_XDECREF(m_pModule);
 }
 
 void MLTrackingAlg::storeTrack(Tracks tracks, Hits hits)

@@ -93,7 +93,7 @@ StatusCode MLTrackReader::execute()
 
     if (m_debug)
     {
-        std::cout << "evt_label:  " << evt_label << std::endl;
+        //std::cout << "evt_label:  " << evt_label << std::endl;
         MdcDigiVec mdcDigiVec = m_rawDataProviderSvc->getMdcDigiVec();
         MdcDigiVec::iterator iter = mdcDigiVec.begin();
         for (; iter != mdcDigiVec.end(); iter++)
@@ -103,7 +103,7 @@ StatusCode MLTrackReader::execute()
             unsigned cell = MdcID::wire(mdcDigi->identify());
             int gid = m_mdcGeomSvc->Wire(layer, cell)->Id();
             Identifier mdcId = MdcID::wire_id(layer, cell);
-            std::cout << "mdcDigi::layer:" << layer << " cell:" << cell << " mdcId:" << mdcId.get_value() << std::endl;
+            //std::cout << "mdcDigi::layer:" << layer << " cell:" << cell << " mdcId:" << mdcId.get_value() << std::endl;
         }
     }
 
@@ -156,9 +156,14 @@ void MLTrackReader::readTracksFromCSV(const std::string fileName)
 
             // data: run,event,t_event,t_particle,rec_trackIndex,purity,efficiency,nHitsRecOnMcParticle,nHitsOnMcParticle,allHitsRec,track,beta_sel,momx,momy,momz,posx,posy,posz,charge
             // set Track(recTrackId, nHits, momX, momY, momZ, posX, posY, posZ, charge);
-            int runNumber = std::stoi(row[0]);
-            long eventNumber = static_cast<long>(std::stoi(row[2]));
-            long evt_label = eventNumber * 1000000LL + runNumber;
+            //int runNumber = std::stoi(row[0]);
+            //long eventNumber = static_cast<long>(std::stoi(row[2]));
+            //int runNumber = 9989;
+            //long eventNumber = static_cast<long>(std::stoi(row[1]));
+            //long evt_label = eventNumber * 1000000LL + runNumber;
+            long t_event = static_cast<long>(std::stoi(row[1]));
+            long run = static_cast<long>(9989);
+            long evt_label = run * 1000000LL + t_event;
 
             int recTrackId = std::stoi(row[9]);
             Track track = {
@@ -188,7 +193,7 @@ void MLTrackReader::readTracksFromCSV(const std::string fileName)
         exit(1);
     }
 
-    if (m_debug)
+    if (m_debug>10)
     {
         std::cout << "===read tracks map===" << std::endl;
         for (auto &outerPair : m_trackMap)
@@ -242,9 +247,14 @@ void MLTrackReader::readHitsFromCSV(const std::string fileName)
 
             // Data: run,event,t_event,t_particle,t_trackIndex,recTrackId,if_cond,p_beta,if_rec,p_momx,p_momy,p_momz,p_posx,p_posy,p_posz,
             // p_charge,t_gid,t_middle_x,t_middle_y,t_rawdriftDist,t_rawD    riftDistErr,t_tdc,p_ccoords_0,p_ccoords_1,p_ccoords_2
-            int runNumber = std::stoi(row[0]);
-            long eventNumber = static_cast<long>(std::stoi(row[2]));
-            long evt_label = eventNumber * 1000000LL + runNumber;
+            //int runNumber = std::stoi(row[0]);
+            //long eventNumber = static_cast<long>(std::stoi(row[2]));
+            //int runNumber = 9989;
+            //long eventNumber = static_cast<long>(std::stoi(row[1]));
+            //long evt_label = eventNumber * 1000000LL + runNumber;
+            long t_event = static_cast<long>(std::stoi(row[1]));
+            long run = static_cast<long>(9989);
+            long evt_label = run * 1000000LL + t_event;
 
             if (1 == std::stoi(row[7])) // ifRec == 1
             {
@@ -274,7 +284,7 @@ void MLTrackReader::readHitsFromCSV(const std::string fileName)
         exit(1);
     }
 
-    if (m_debug)
+    if (m_debug >10)
     {
         std::cout << "===read hits map===" << std::endl;
         for (auto &outerPair : m_hitsMap)

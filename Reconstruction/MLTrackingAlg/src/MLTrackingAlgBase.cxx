@@ -19,9 +19,11 @@
 #include "GaudiKernel/RegistryEntry.h"
 #include "GaudiKernel/SmartDataPtr.h"
 #include "GaudiKernel/MsgStream.h"
+#include "MdcRawEvent/MdcDigi.h"
 #include "MdcRecEvent/RecMdcHit.h"
 #include "MdcRecEvent/RecMdcTrack.h"
 #include "MdcGeomSvc/IMdcGeomSvc.h"
+#include "MdcCalibFunSvc/IMdcCalibFunSvc.h"
 #include "ReconEvent/ReconEvent.h"
 #include "VertexFit/Helix.h"
 
@@ -42,6 +44,14 @@ StatusCode MLTrackingAlgBase::initialize()
     if (sc.isFailure())
     {
         log << MSG::FATAL << "Could not load RawDataProviderSvc!" << endmsg;
+        return StatusCode::FAILURE;
+    }
+
+    /// Get MdcCalibFunSvc
+    sc = service("MdcCalibFunSvc", m_mdcCalibFunSvc, true);
+    if (sc.isFailure())
+    {
+        log << MSG::FATAL << "Could not load MdcCalibFunSvc!" << endmsg;
         return StatusCode::FAILURE;
     }
 
@@ -87,9 +97,28 @@ StatusCode MLTrackingAlgBase::execute()
         return StatusCode::FAILURE;
     }
 
+    /// Create Digi Map
+    createDigiMap();
     return StatusCode::SUCCESS;
 }
 
+void MLTrackingAlgBase::createDigiMap()
+{
+    // clear digi map
+    std::map<int, MdcDigi* >().swap(m_mdcDigiMap);
+
+    /// set digi map
+    MdcDigiVec mdcDigiVec = m_rawDataProviderSvc->getMdcDigiVec();
+    MdcDigiVec::iterator iter = mdcDigiVec.begin();
+    for(;iter!=mdcDigiVec.end();iter++ ) {
+        MdcDigi* mdcDigi=(*iter);
+        unsigned layer=MdcID::layer(mdcDigi->identify());
+        unsigned cell=MdcID::wire(mdcDigi->identify());
+        int gid = m_mdcGeomSvc->Wire(layer,cell)->Id();
+        m_mdcDigiMap[gid] = mdcDigi;
+    }
+
+}
 StatusCode MLTrackingAlgBase::initializeMdcGeomSvc()
 {
     MsgStream log(msgSvc(), name());
@@ -233,34 +262,33 @@ void MLTrackingAlgBase::convertToRecMdcTrack(const Track &track, RecMdcTrack &re
 // define a utility function to convert a Hit to RecMdcHit
 void MLTrackingAlgBase::convertToRecMdcHit(const Hit &hit, RecMdcHit &recMdcHit)
 {
-    double TDC = hit.TDC;
-    double driftT = hit.TDC / 0.09375; // FIXME
     int gid = hit.gid;
-    int trackId = hit.recTrackId;
-    double driftDist = hit.driftDist;
-    double driftDistErr = hit.driftDistErr;
-    double posz = hit.posZ;
 
-    Identifier mdcId = MdcID::wire_id(m_mdcGeomSvc->Wire(gid)->Layer(), m_mdcGeomSvc->Wire(gid)->Cell());
-    // std::cout<<"layer:"<<m_mdcGeomSvc->Wire(gid)->Layer()<<" cell:"<<m_mdcGeomSvc->Wire(gid)->Cell()<<" mdcId:"<< mdcId.get_value()<<std::endl;
+    auto digiIt = m_mdcDigiMap.find(gid);
+    if (digiIt == m_mdcDigiMap.end() || nullptr == digiIt->second) {
+        std::cout << "No MdcDigi found for gid: " << gid << " in m_mdcDigiMap" << std::endl;
+        return;
+    }
 
+    int layer = m_mdcGeomSvc->Wire(gid)->Layer();
+    int cell = m_mdcGeomSvc->Wire(gid)->Cell();
     recMdcHit.setStat(1);
-    recMdcHit.setTdc(TDC);
-    recMdcHit.setAdc(1);
+    recMdcHit.setTdc(m_mdcDigiMap[gid]->getTimeChannel());
+    recMdcHit.setAdc(m_mdcDigiMap[gid]->getChargeChannel());
 
-    recMdcHit.setDriftT(driftT);
-    recMdcHit.setTrkId(trackId);
+    recMdcHit.setDriftT(m_mdcCalibFunSvc->distToDriftTime(hit.driftDist*10,layer,cell,0,0)); //mm to cm
+    recMdcHit.setTrkId(hit.recTrackId);
     recMdcHit.setFlagLR(2);
     recMdcHit.setDoca(0.);
     recMdcHit.setEntra(0.);
-    recMdcHit.setZhit(posz);
+    recMdcHit.setZhit(hit.posZ);
     recMdcHit.setFltLen(0.); // FIXME
 
-    recMdcHit.setMdcId(mdcId);
-    recMdcHit.setDriftDistLeft(-1.*driftDist);
-    recMdcHit.setErrDriftDistLeft(driftDistErr);
-    recMdcHit.setDriftDistRight(driftDist);
-    recMdcHit.setErrDriftDistRight(driftDistErr);
+    recMdcHit.setMdcId(MdcID::wire_id(layer,cell));
+    recMdcHit.setDriftDistLeft(-1.*hit.driftDist);
+    recMdcHit.setErrDriftDistLeft(hit.driftDistErr);
+    recMdcHit.setDriftDistRight(hit.driftDist);
+    recMdcHit.setErrDriftDistRight(hit.driftDistErr);
 
     return;
 }
