@@ -224,7 +224,7 @@ void BesMdcDigitizer::Digitize() {
     if ( noiseFlag == 1 ) AddNoise();
     if ( noiseFlag == 2 )
     {
-      ifstream readNoiseLevel( "$MDCSIMROOT/share/noiselevel.txt" );
+      ifstream readNoiseLevel( "$MLMDCSIMROOT/share/noiselevel.txt" );
       if ( !readNoiseLevel.good() )
       { std::cout << " Error , noiselevel file not exist " << std::endl; }
       else { std::cout << " MdcDigitizer:: Open noiselevel file  " << std::endl; }

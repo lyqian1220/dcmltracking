@@ -154,12 +154,11 @@ void MLTrackReader::readTracksFromCSV(const std::string fileName)
                 row.push_back(cell);
             }
 
-            // data: event,t_event,t_particle,rec_trackIndex,purity,efficiency,nHitsRecOnMcParticle,nHitsOnMcParticle,allHitsRec,track,beta_sel,momx,momy,momz,posx,posy,posz,charge
+            // data: run,event,t_event,t_particle,rec_trackIndex,purity,efficiency,nHitsRecOnMcParticle,nHitsOnMcParticle,allHitsRec,track,beta_sel,momx,momy,momz,posx,posy,posz,charge
             // set Track(recTrackId, nHits, momX, momY, momZ, posX, posY, posZ, charge);
-            int event = std::stoi(row[0]);
-            long t_event = static_cast<long>(std::stoi(row[1]));
-            long run = static_cast<long>(9989);
-            long evt_label = t_event * 1000000LL + run;
+            int runNumber = std::stoi(row[0]);
+            long eventNumber = static_cast<long>(std::stoi(row[2]));
+            long evt_label = eventNumber * 1000000LL + runNumber;
 
             int recTrackId = std::stoi(row[9]);
             Track track = {
@@ -241,15 +240,14 @@ void MLTrackReader::readHitsFromCSV(const std::string fileName)
                 row.push_back(cell);
             }
 
-            long t_event = static_cast<long>(std::stoi(row[1]));
-            long run = static_cast<long>(9989);
-            long evt_label = t_event * 1000000LL + run;
+            // Data: run,event,t_event,t_particle,t_trackIndex,recTrackId,if_cond,p_beta,if_rec,p_momx,p_momy,p_momz,p_posx,p_posy,p_posz,
+            // p_charge,t_gid,t_middle_x,t_middle_y,t_rawdriftDist,t_rawD    riftDistErr,t_tdc,p_ccoords_0,p_ccoords_1,p_ccoords_2
+            int runNumber = std::stoi(row[0]);
+            long eventNumber = static_cast<long>(std::stoi(row[2]));
+            long evt_label = eventNumber * 1000000LL + runNumber;
 
             if (1 == std::stoi(row[7])) // ifRec == 1
             {
-                // event,t_event,t_particle,t_trackIndex,recTrackId,if_cond,p_beta,if_rec,p_momx,p_momy,p_momz,p_posx,p_posy,p_posz,
-                // p_charge,t_gid,t_middle_x,t_middle_y,t_rawdriftDist,t_rawD    riftDistErr,t_tdc,p_ccoords_0,p_ccoords_1,p_ccoords_2
-                // Hit hit = {recTrackId, trackIndex, if_rec, gid, driftDist, driftDistErr, tdc, charge, posz};
                 int recTrackId = std::stoi(row[4]);
                 Hit hit = {
                     recTrackId,
@@ -327,27 +325,26 @@ void MLTrackReader::storeTrack()
 
         if (m_debug)
         {
-            std::cout << " Iteration of HitsList ===" << std::endl;
+            std::cout << " HitsList ===" << std::endl;
             std::cout << "hitList size:" << m_recMdcHitCol->size() << std::endl;
-            // for (auto it = m_recMdcHitCol->begin(); it != m_recMdcHitCol->end(); ++it)
-            // {
-            //     const RecMdcHit *hit = *it;
-            //     std::cout << "Hit #" << ++hitIndex << ":" << std::endl;
-            //     std::cout << "Track ID: " << hit->getTrkId() << std::endl;
-            //     std::cout << "tdc: " << hit->getTdc() << std::endl;
-            //     std::cout << "driftDistLeft: " << hit->getDriftDistLeft() << std::endl;
-            //     std::cout << "driftDistRight: " << hit->getDriftDistRight() << std::endl;
-            // }
-            std::cout << " Iteration of TrackList ===" << std::endl;
+            for (auto it = m_recMdcHitCol->begin(); it != m_recMdcHitCol->end(); ++it)
+            {
+                const RecMdcHit *hit = *it;
+                std::cout << "Track ID: " << hit->getTrkId() << std::endl;
+                std::cout << "tdc: " << hit->getTdc() << std::endl;
+                std::cout << "driftDistLeft: " << hit->getDriftDistLeft() << std::endl;
+                std::cout << "driftDistRight: " << hit->getDriftDistRight() << std::endl;
+            }
+            std::cout << " TrackList ===" << std::endl;
             std::cout << "trackList size:" << m_recMdcTrackCol->size() << std::endl;
-            // for (auto it = trackList->begin(); it != trackList->end(); ++it)
-            // {
-            //     const auto &track = *it;
-            //     std::cout << "  Track ID: " << track->trackId() << std::endl;
-            //     std::cout << "  Momentum X: " << track->px() << std::endl;
-            //     std::cout << "  Momentum Y: " << track->py() << std::endl;
-            //     std::cout << "  Momentum Z: " << track->pz() << std::endl;
-            // }
+            for (auto it = m_recMdcTrackCol->begin(); it != m_recMdcTrackCol->end(); ++it)
+            {
+                const auto &track = *it;
+                std::cout << "  Track ID: " << track->trackId() << std::endl;
+                std::cout << "  Momentum X: " << track->px() << std::endl;
+                std::cout << "  Momentum Y: " << track->py() << std::endl;
+                std::cout << "  Momentum Z: " << track->pz() << std::endl;
+            }
         }
     }
 } // end of storeTrack

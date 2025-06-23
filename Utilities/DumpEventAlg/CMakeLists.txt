@@ -3,19 +3,19 @@ boss_add_module(DumpEventAlg
         src/MdcDumpAlg.cxx
     LINK
         Gaudi::GaudiKernel
-        MdcGeomSvcLib
-        MagneticFieldSvcLib
-        MdcCalibFunSvcLib
-        VertexFit
-        VertexDbSvcLib
-        MdcRawEvent
-        MdcTrackHelper
-        MdcRecEvent
         HltEvent
         Identifier
+        MagneticFieldSvcLib
+        MdcCalibFunSvcLib
+        MdcGeomSvcLib
+        MdcRawEvent
+        MdcRecEvent
+        MdcTrackHelper
         McTruth
         RawDataProviderSvcLib
         RawEvent
         TrackUtil
-        G4SvcLib
+        VertexDbSvcLib
+        VertexFit
+        G4Geo
 )

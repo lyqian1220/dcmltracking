@@ -215,7 +215,7 @@ ApplicationMgr.DLLs   += {"BesServices"};
 #include "$MDCCALIBFUNSVCROOT/share/job_MdcCalibFunSvc.txt"
 CalibRootCnvSvc.Mdcrootfile="$BESCALDATA/constant/MdcCalibConst.root";
 // mdc noise model
-G4Svc.MdcNoiseFile = "$MDCSIMROOT/share/run23096noise.root";
+G4Svc.MdcNoiseFile = "$MLMDCSIMROOT/share/run23096noise.root";
 
 // If you want to run the simulation job in an interactive mode, and visualize the detector structure, 
 // you need to set the following two properties to "true"

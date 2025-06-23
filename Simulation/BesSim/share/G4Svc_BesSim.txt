@@ -10,7 +10,7 @@ ApplicationMgr.DLLs += { "BesSim" };
 ApplicationMgr.TopAlg += {"BesSim"};
 
 // mdc noise model 
-G4Svc.MdcNoiseFile = "$MDCSIMROOT/share/run23096noise.root";
+G4Svc.MdcNoiseFile = "$MLMDCSIMROOT/share/run23096noise.root";
 
 MdcTunningSvc.path_mdc = "$MDCTUNNINGSVCROOT/share/par/";
 

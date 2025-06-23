@@ -9,7 +9,7 @@ using namespace std;
 MyMdcGeomSvc::MyMdcGeomSvc() { ReadFilePar(); }
 MyMdcGeomSvc::~MyMdcGeomSvc() {}
 void MyMdcGeomSvc::ReadFilePar() {
-  std::string geometryFilePath1 = getenv( "MDCSIMROOT" );
+  std::string geometryFilePath1 = getenv( "MLMDCSIMROOT" );
   geometryFilePath1 += "/dat/MdcElectronics.txt";
 
   std::ifstream in;
