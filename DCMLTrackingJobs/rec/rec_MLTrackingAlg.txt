@@ -7,6 +7,7 @@
 //#include "$MDCHOUGHFINDERROOT/share/jobOptions_MdcPatTsfHoughRec.txt"
 #include "$MLTRACKINGALGROOT/share/jobOptions_MLTrackingAlg.txt"
 
+#include "$TRKRECOROOT/share/jobOptions_MdcRungeKutta.txt"
 #include "$KALFITALGROOT/share/job_kalfit_numf_data.txt"
 #include "$MDCDEDXALGROOT/share/job_dedx_all.txt"
 #include "$TRKEXTALGROOT/share/TrkExtAlgOption.txt"
