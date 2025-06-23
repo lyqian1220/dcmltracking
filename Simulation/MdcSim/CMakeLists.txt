@@ -1,0 +1,34 @@
+boss_add_library(MLMdcSim
+    SOURCES
+        src/BesMdcCalTransfer.cc
+        src/BesMdcConstruction.cc
+        src/BesMdcDigi.cc
+        src/BesMdcDigitizer.cc
+        src/BesMdcDigitizerMessenger.cc
+        src/BesMdcGeoParameter.cc
+        src/BesMdcHit.cc
+        src/BesMdcSD.cc
+        src/DedxPar.cc
+        src/MyMdcGeomSvc.cc
+        src/ReadPara.cc
+    LINK
+        BesGDML
+        BesGeant4
+        CLHEP::CLHEP
+        DedxCurSvcLib
+        DedxSimSvcLib
+        EmcCalibConstSvcLib
+        EmcGeneralClass
+        EventModel
+        G4Geo
+        G4SvcLib
+        Gaudi::GaudiKernel
+        Identifier
+        MdcCalibFunSvcLib
+        MdcTunningSvcLib
+        SimUtil
+        TruSim
+        MdcGeomSvcLib
+        MdcCalibFunSvcLib
+        CalibData
+)
