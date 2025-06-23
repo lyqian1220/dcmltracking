@@ -1,0 +1,16 @@
+# Psi(3770)->J/Psi pi+ pi-, JPsi->mu+ mu- 0.5 and J/Psi->e+ e- 0.5
+Decay  psi(3770)
+
+1.0000    J/psi  pi+ pi-                   PHSP;
+Enddecay
+
+Decay J/psi
+0.5    mu+   mu-                PHSP;
+Enddecay
+
+Decay J/psi
+0.5    e+   e-                PHSP;
+Enddecay
+
+
+End

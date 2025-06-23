@@ -1,0 +1,33 @@
+#include "$OFFLINEEVENTLOOPMGRROOT/share/OfflineEventLoopMgr_Option.txt"
+
+//*************job options for generator (KKMC)***************
+#include "$KKMCROOT/share/jobOptions_KKMC.txt"
+KKMC.CMSEnergy = 3.773;
+KKMC.BeamEnergySpread=0.0008;
+KKMC.NumberOfEventPrinted=1;
+KKMC.GeneratePsi3770=true;
+
+//*************job options for EvtGen***************
+#include "$BESEVTGENROOT/share/BesEvtGen.txt"
+EvtDecay.userDecayTableName = "pipijpsi.dec";
+
+//**************job options for random number************************
+BesRndmGenSvc.RndmSeed = SEED;
+
+//**************job options for detector simulation******************
+#include "$BESSIMROOT/share/G4Svc_BesSim.txt"
+
+//configure for calibration constants
+#include "$CALIBSVCROOT/share/calibConfig_sim.txt"
+
+// run ID
+RealizationSvc.RunIdList = {-9989};
+
+#include "$ROOTIOROOT/share/jobOptions_Digi2Root_MC_MDC.txt"
+RootCnvSvc.digiRootOutputFile = "OUTPUTDIR/pipiJpsi_FILEID.rtraw";
+
+// OUTPUT PRINTOUT LEVEL
+MessageSvc.OutputLevel  = 5;
+
+// Number of events to be processed
+ApplicationMgr.EvtMax = EVTMAX;

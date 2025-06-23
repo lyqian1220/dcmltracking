@@ -23,4 +23,4 @@ EventCnvSvc.digiRootInputFile = {"INPUTDIR/single_displaced_PARTICLENAME.rtraw"}
 EventCnvSvc.digiRootOutputFile ="OUTPUTDIR/single_displaced_mixed_PARTICLENAME.rtraw";
 
 //Number of events to be processed (default is 10)
-ApplicationMgr.EvtMax = -1;
+ApplicationMgr.EvtMax = EVTMAX;

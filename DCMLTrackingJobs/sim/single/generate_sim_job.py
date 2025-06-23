@@ -54,10 +54,10 @@ for k in range(len(particle)):
     print(sim_output_file)
 
     # 生成新的 dump joboption 文件
-    dump_output_file = f"dump_{particle_name[k]}.txt"
+    dump_output_file = f"dump_single_{particle_name[k]}.txt"
 
     # 读取模板文件内容
-    with open("template_dump.txt", "r") as f:
+    with open("template_dump_single.txt", "r") as f:
         dump_content = f.read()
 
     dump_content = dump_content.replace("PARTICLENAME", particle_name[k])
