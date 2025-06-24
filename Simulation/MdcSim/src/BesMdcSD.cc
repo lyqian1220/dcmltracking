@@ -565,7 +565,7 @@ G4double BesMdcSD::dedxSample( G4double betagamma, G4double charge, G4double the
     // m_length=y;
     m_charge   = charge;
     m_costheta = cos( theta );
-    m_tupleMdc->write();
+    StatusCode sc = m_tupleMdc->write();
   }
   return de;
 }

@@ -123,13 +123,13 @@ StatusCode BesSim::initialize() {
   if ( phase > 2 ) { m_tof = 4; }
 
   // book Ntuple
-  if ( m_G4Svc->MdcRootFlag() ) bookMdcRootFile();
+  if ( m_G4Svc->MdcRootFlag() ) StatusCode sc = bookMdcRootFile();
 
-  if ( m_G4Svc->TofRootFlag() ) bookTofRootFile();
+  if ( m_G4Svc->TofRootFlag() ) StatusCode sc = bookTofRootFile();
 
-  if ( m_G4Svc->EmcRootFlag() ) bookEmcRootFile();
+  if ( m_G4Svc->EmcRootFlag() ) StatusCode sc = bookEmcRootFile();
 
-  if ( m_G4Svc->MucRootFlag() ) bookMucRootFile();
+  if ( m_G4Svc->MucRootFlag() ) StatusCode sc = bookMucRootFile();
 
   log << MSG::INFO << "Four sub-detector construction flags: " << m_mdc << " " << m_tof << " "
       << m_emc << " " << m_muc << endmsg;

@@ -467,7 +467,8 @@ bool MdcDumpAlg::dumpRootFile(){
     // std::cout<< "MdcKalTrackCol_size "<< mdcKalTrackCol->size() << std::endl;
     
   std::cout<<"**********This is Event  "<<m_evtEvt<<" finished!**********"<<std::endl;
-  m_tupleEvt->write();
+  StatusCode sc;
+  sc = m_tupleEvt->write();
   }
 
   m_iEventFill++;
@@ -1078,7 +1079,8 @@ void MdcDumpAlg::getEventInfo(){
   ///get IP
   HepPoint3D m_IP(0,0,0);
   IVertexDbSvc*  iVertexDbSvc;
-  Gaudi::svcLocator()->service("VertexDbSvc", iVertexDbSvc);
+  StatusCode sc;
+  sc = Gaudi::svcLocator()->service("VertexDbSvc", iVertexDbSvc);
   if(iVertexDbSvc->isVertexValid()){
     double* dbv=iVertexDbSvc->PrimaryVertex();
     double* vv=iVertexDbSvc->SigmaPrimaryVertex();
@@ -1307,7 +1309,8 @@ void MdcDumpAlg::fillRecEvent(){
 
     m_count_MdcValid = count_MdcValid;
     m_count_KalValid = count_KalValid;
-   m_tuple->write();
+    StatusCode sc;
+    sc =  m_tuple->write();
 
 
 }//fillRecEvent
