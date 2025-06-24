@@ -1,0 +1,25 @@
+#include "$OFFLINEEVENTLOOPMGRROOT/share/OfflineEventLoopMgr_Option.txt"
+ApplicationMgr.DLLs += { "Bhwide"};
+ApplicationMgr.TopAlg += { "Bhwide"};
+
+Bhwide.CMEnergy = 3.686; // 2*Ebeam [GeV]
+Bhwide.EleMinThetaAngle = 22; // [deg]
+Bhwide.EleMaxThetaAngle = 158; // [deg]
+Bhwide.PosMinThetaAngle = 22; // [deg]
+Bhwide.PosMaxThetaAngle = 158; // [deg]
+Bhwide.EleMinEnergy = 0.01; // [GeV]
+Bhwide.PosMinEnergy = 0.01; // [GeV]
+Bhwide.Acollinearity = 10;   // [deg]
+Bhwide.SoftPhotonCut = 1E-5;
+
+#include "$BESSIMROOT/share/G4Svc_BesSim.txt"
+#include "$CALIBSVCROOT/share/calibConfig_sim.txt"
+#include "$ROOTIOROOT/share/jobOptions_Digi2Root_MC_MDC.txt"
+
+BesRndmGenSvc.RndmSeed = SEED;
+RealizationSvc.RunIdList = {-8093};
+RootCnvSvc.digiRootOutputFile = "OUTPUTDIR/bhabha_FILEID.rtraw";
+MessageSvc.OutputLevel  = 5;
+ApplicationMgr.EvtMax = EVTMAX;
+
+

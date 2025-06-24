@@ -4,7 +4,7 @@ import datetime
 
 #--------------
 # User setup
-sim_output_dir = "../test"
+sim_output_dir = "."
 dump_input_dir = sim_output_dir
 dump_output_dir = "."
 sim_evtmax = 2000
@@ -19,7 +19,7 @@ overwrite_all = False
 
 for i in range(1, n_file):
     # 生成新的 joboption 文件
-    sim_output_file = f"sim_pipiJspi_{i}.txt"
+    sim_output_file = f"sim_pipiJpsi_{i}.txt"
 
     # 检查文件是否存在
     if os.path.exists(sim_output_file):
