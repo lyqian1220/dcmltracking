@@ -56,11 +56,12 @@ BesMcTruthWriter::~BesMcTruthWriter() {}
 void BesMcTruthWriter::SaveMcTruth() {
   // interface to event data service
   ISvcLocator* svcLocator = Gaudi::svcLocator();
-  StatusCode   sc         = svcLocator->service( "EventDataSvc", m_evtSvc );
+  StatusCode sc;
+  sc         = svcLocator->service( "EventDataSvc", m_evtSvc );
   if ( sc.isFailure() ) G4cout << "Could not accesss EventDataSvc!" << G4endl;
 
   DataObject* aMcEvent;
-  m_evtSvc->findObject( "/Event/MC", aMcEvent );
+  sc = m_evtSvc->findObject( "/Event/MC", aMcEvent );
   if ( aMcEvent == NULL )
   {
     McEvent* aMcEvent = new McEvent;

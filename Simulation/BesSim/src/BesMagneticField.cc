@@ -103,8 +103,8 @@ void BesMagneticField::GetFieldValue( const double Point[3], double* Bfield ) co
   HepPoint3D  r( x, y, z );
   HepVector3D b;
 
-  if ( ReadBoostRoot::GetField() == 2 ) m_pIMF->fieldVector( r, b );
-  else m_pIMF->uniFieldVector( r, b );
+  if ( ReadBoostRoot::GetField() == 2 ) StatusCode sc = m_pIMF->fieldVector( r, b );
+  else StatusCode sc = m_pIMF->uniFieldVector( r, b );
 
   Bfield[0] = b.x();
   Bfield[1] = b.y();

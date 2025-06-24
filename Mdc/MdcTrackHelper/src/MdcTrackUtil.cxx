@@ -459,7 +459,7 @@ void MdcTrackUtil::getNHitOnRecMdcTrack(
 bool MdcTrackUtil::getTurnId(std::map<unsigned int, int> &turnIds) const {
 
   IDataProviderSvc *eventSvc;
-  Gaudi::svcLocator()->service("EventDataSvc", eventSvc);
+  StatusCode sc = Gaudi::svcLocator()->service("EventDataSvc", eventSvc);
   SmartDataPtr<Event::MdcMcHitCol> mdcMcHitCol(eventSvc,
                                                "/Event/MC/MdcMcHitCol");
   if (!mdcMcHitCol || 0 == mdcMcHitCol->size())
@@ -528,7 +528,7 @@ bool MdcTrackUtil::getMaxDeltaMom(
     std::map<unsigned int, double> &sumDeltaMoms,
     std::map<unsigned int, double> &sumAngles) const {
   IDataProviderSvc *eventSvc;
-  Gaudi::svcLocator()->service("EventDataSvc", eventSvc);
+  StatusCode sc = Gaudi::svcLocator()->service("EventDataSvc", eventSvc);
   SmartDataPtr<Event::MdcMcHitCol> mdcMcHitCol(eventSvc,
                                                "/Event/MC/MdcMcHitCol");
   if (!mdcMcHitCol || 0 == mdcMcHitCol->size())
@@ -601,7 +601,8 @@ bool MdcTrackUtil::getDistFirstToLastHit(
   bool debug = false;
 
   IDataProviderSvc *eventSvc;
-  Gaudi::svcLocator()->service("EventDataSvc", eventSvc);
+  StatusCode sc;
+  sc = Gaudi::svcLocator()->service("EventDataSvc", eventSvc);
   SmartDataPtr<Event::MdcMcHitCol> mdcMcHitCol(eventSvc,
                                                "/Event/MC/MdcMcHitCol");
   if (!mdcMcHitCol || 0 == mdcMcHitCol->size())
@@ -619,7 +620,7 @@ bool MdcTrackUtil::getDistFirstToLastHit(
 
   // get MdcUtilitySvc
   IMdcUtilitySvc *mdcUtilitySvc;
-  StatusCode sc = Gaudi::svcLocator()->service("MdcUtilitySvc", mdcUtilitySvc);
+  sc = Gaudi::svcLocator()->service("MdcUtilitySvc", mdcUtilitySvc);
   if (!sc.isSuccess()) {
     std::cout << "Could not get MdcUtilitySvc" << std::endl;
     return false;
@@ -856,7 +857,7 @@ IMdcCalibFunSvc *MdcTrackUtil::GetMdcCalibFunSvc() const {
   if (nullptr == m_mdcCalibFunSvc) {
     IMdcCalibFunSvc *iMdcCalibFunSvc = nullptr;
     // MDC calibration function service
-    Gaudi::svcLocator()->service("MdcCalibFunSvc", m_mdcCalibFunSvc);
+    StatusCode sc = Gaudi::svcLocator()->service("MdcCalibFunSvc", m_mdcCalibFunSvc);
     if (nullptr == m_mdcCalibFunSvc) {
       cout << "Could not load MdcCalibFunSvc in MdcTrackUtil!" << endl;
     }
