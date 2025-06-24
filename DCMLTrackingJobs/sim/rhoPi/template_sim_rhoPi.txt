@@ -1,0 +1,19 @@
+#include "$OFFLINEEVENTLOOPMGRROOT/share/OfflineEventLoopMgr_Option.txt"
+#include "$KKMCROOT/share/jobOptions_KKMC.txt"
+KKMC.CMSEnergy = 3.097;
+KKMC.BeamEnergySpread=0.0008;
+KKMC.NumberOfEventPrinted=1;
+KKMC.GenerateJPsi=true;
+
+#include "$BESEVTGENROOT/share/BesEvtGen.txt"
+EvtDecay.userDecayTableName = "rhopi.dec";
+BesRndmGenSvc.RndmSeed = SEED;
+#include "$BESSIMROOT/share/G4Svc_BesSim.txt"
+#include "$CALIBSVCROOT/share/calibConfig_sim.txt"
+RealizationSvc.RunIdList = {-9989};
+#include "$ROOTIOROOT/share/jobOptions_Digi2Root_MC_MDC.txt"
+
+RootCnvSvc.digiRootOutputFile = "OUTPUTDIR/rhopi_FILEID.rtraw";
+MessageSvc.OutputLevel  = 5;
+ApplicationMgr.EvtMax = EVTMAX;
+
