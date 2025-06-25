@@ -25,6 +25,7 @@ boss_add_module(MLTrackingAlg
         MdcCalibFunSvcLib
         MdcGeomSvcLib
         MdcRecEvent
+        RawEvent
         RawDataProviderSvcLib
         ReconEvent
         VertexFit

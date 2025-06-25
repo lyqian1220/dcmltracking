@@ -1,0 +1,17 @@
+#include "$ROOTIOROOT/share/jobOptions_ReadRec.txt"
+#include "$OFFLINEEVENTLOOPMGRROOT/share/OfflineEventLoopMgr_Option.txt"
+#include "$BESEVENTMIXERROOT/share/jobOptions_EventMixer_rec.txt"
+#include "$CALIBSVCROOT/share/job-CalibData.txt"
+#include "$MAGNETICFIELDROOT/share/MagneticField.txt"
+#include "$T0DUMMYROOT/share/job_T0Dummy.txt"
+#include "$MDCHOUGHFINDERROOT/share/jobOptions_MdcPatTsfHoughRec.txt"
+#include "$GENFITALGROOT/share/jobOptions_GenfitAlg.txt"
+#include "$ROOTIOROOT/share/jobOptions_Rec2Root.txt"
+#include "$CALIBSVCROOT/share/calibConfig_rec_mc.txt"
+
+EventCnvSvc.digiRootInputFile ={ "../data/single_11.rtraw"};
+EventCnvSvc.digiRootOutputFile ="out.rec";
+NTupleSvc.Output = {"GenfitAlg DATAFILE='tuple.root' OPT='NEW' TYP='ROOT'"};
+
+MessageSvc.OutputLevel = 2;
+ApplicationMgr.EvtMax = 1;

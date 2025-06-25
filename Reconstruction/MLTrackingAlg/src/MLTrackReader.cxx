@@ -102,6 +102,8 @@ StatusCode MLTrackReader::execute()
             unsigned layer = MdcID::layer(mdcDigi->identify());
             unsigned cell = MdcID::wire(mdcDigi->identify());
             int gid = m_mdcGeomSvc->Wire(layer, cell)->Id();
+            int slayer = m_mdcGeomSvc->Wire(layer, cell)->Lyr()->SLyaer();
+            int clayer = layer % 4;
             Identifier mdcId = MdcID::wire_id(layer, cell);
             //std::cout << "mdcDigi::layer:" << layer << " cell:" << cell << " mdcId:" << mdcId.get_value() << std::endl;
         }

@@ -7,6 +7,7 @@
 //
 #define NPY_NO_DEPRECATED_API NPY_1_7_API_VERSION
 #include "MLTrackingAlg.h"
+#include "EvTimeEvent/RecEsTime.h"
 #include "Identifier/MdcID.h"
 #include "Identifier/Identifier.h"
 #include "GaudiKernel/Bootstrap.h"
@@ -17,6 +18,7 @@
 #include "GaudiKernel/SmartDataPtr.h"
 #include "GaudiKernel/MsgStream.h"
 #include "RawDataProviderSvc/IRawDataProviderSvc.h"
+#include "RawEvent/RawDataUtil.h"
 #include "MdcGeomSvc/IMdcGeomSvc.h"
 #include "VertexFit/Helix.h"
 
@@ -126,26 +128,71 @@ bool MLTrackingAlg::initializeModel(){
 
 void MLTrackingAlg::inference(Tracks tracks, Hits hits)
 {
-    //TODO convert digi/hits to node features
+    double t0=0.;
+    SmartDataPtr<RecEsTimeCol> recEsTimeCol(eventSvc(),"/Event/Recon/RecEsTimeCol");
+    if(recEsTimeCol){
+        if(0!=recEsTimeCol->size()){
+            RecEsTimeCol::iterator itRecEsTimeCol=recEsTimeCol->begin();
+            if(recEsTimeCol->end()!=itRecEsTimeCol){
+                t0=(*itRecEsTimeCol)->getTest();
+            }    
+        }    
+    }
+    int nDigi = 0;
+    MdcDigiVec mdcDigiVec=m_rawDataProviderSvc->getMdcDigiVec();
+    MdcDigiVec::iterator iter=mdcDigiVec.begin();
+    std::vector<float> node_features;
+    for(;iter!=mdcDigiVec.end();iter++ ) {
+        //MdcDigi* mdcDigi=iter->second;
+        MdcDigi* mdcDigi=(*iter);
+        unsigned layer=MdcID::layer(mdcDigi->identify());
+        unsigned cell=MdcID::wire(mdcDigi->identify());
+        int slayer = m_mdcGeomSvc->Wire(layer, cell)->Lyr()->SLayer();
+        int clayer = layer % 4;
+        int gid = m_mdcGeomSvc->Wire(layer,cell)->Id();
+        double T0Walk=m_mdcCalibFunSvc->getT0(layer,cell)
+        +m_mdcCalibFunSvc->getTimeWalk(layer,mdcDigi->getChargeChannel());
+        double rawDriftTime=RawDataUtil::MdcTime(mdcDigi->getTimeChannel())-t0-T0Walk;
 
-    // 假设有2个节点，每个节点6个特征
-    std::vector<float> node_features = {
-        0.1f, 0.2f, 0.3f, 0.4f, 0.5f, 0.6f,   // 节点1
-        0.7f, 0.8f, 0.9f, 1.0f, 1.1f, 1.2f    // 节点2
-    };
-    npy_intp feat_dims[] = {2, 6}; // 2 node, 6 dim
+        double rawDriftDist=m_mdcCalibFunSvc->driftTimeToDist(rawDriftTime,layer,cell,0,0)/10.;//mm to cm
+        int lrCalib = 2;//lr unknown
+        int adc = mdcDigi->getChargeChannel();
+        double rawDriftDistErr=0.1 * m_mdcCalibFunSvc->getSigma(layer,lrCalib,rawDriftDist*10.,0,0,0.*10.,adc); //Calib special resolution mm -> cm
+
+        HepPoint3D eastP = m_mdcGeomSvc->Wire(layer,cell)->Backward()/10.;//east,to cm
+        HepPoint3D westP = m_mdcGeomSvc->Wire(layer,cell)->Forward()/10.;//west,to cm
+        TVector3 end0(eastP.x(),eastP.y(),eastP.z());
+        TVector3 end1(westP.x(),westP.y(),westP.z());
+        float middle_x = (end0.x()+end1.x())/2.;
+        float middle_y = (end0.y()+end1.y())/2.;
+        //node_features->push_back(middle_x,middle_y,rawDriftDist,rawDriftDistErr,slayer,layer,clayer);
+        node_features.push_back(middle_x);
+        node_features.push_back(middle_y);
+        node_features.push_back(rawDriftDist);
+        node_features.push_back(slayer);
+        node_features.push_back(layer);
+        node_features.push_back(clayer);
+        nDigi++;
+    }
+
+    // 假设 nDigi 已经等于 mdcDigiVec.size()
+    npy_intp feat_dims[] = {nDigi, 6};
     PyObject* py_feat = PyArray_SimpleNewFromData(2, feat_dims, NPY_FLOAT, node_features.data());
 
-    std::vector<long> edge_index = {0, 1};
-    npy_intp edge_dims[] = {2, 1}; // 1 edge
+    // edge_index: [2, E]，这里举例每个节点和下一个节点连边（虚拟例子）
+    std::vector<long> edge_index;
+    for (int i = 0; i < nDigi - 1; ++i) {
+        edge_index.push_back(i);     // from
+        edge_index.push_back(i + 1); // to
+    }
+    npy_intp edge_dims[] = {2, nDigi - 1};
     PyObject* py_edges = PyArray_SimpleNewFromData(2, edge_dims, NPY_LONG, edge_index.data());
 
-    // batch shape: [N]，每个节点属于哪个图，这里都属于同一个图
-    std::vector<long> batch = {0, 0};
-    npy_intp batch_dims[] = {2};
+    // batch: [nDigi]，全 0
+    std::vector<long> batch(nDigi, 0);
+    npy_intp batch_dims[] = {nDigi};
     PyObject* py_batch = PyArray_SimpleNewFromData(1, batch_dims, NPY_LONG, batch.data());
 
-    // 组装参数
     PyObject* pArgs = PyTuple_New(4);
     PyTuple_SetItem(pArgs, 0, PyUnicode_FromString("/hpcfs/bes/mlgpu/miaofeng/GNN/besgnn/results_0530/run_1/"));
     PyTuple_SetItem(pArgs, 1, py_feat);

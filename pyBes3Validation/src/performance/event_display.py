@@ -6,9 +6,9 @@ from matplotlib.backends.backend_pdf import PdfPages
 from matplotlib.patches import Circle
 
 def calculate_track_parameters(cond):
-    """计算径迹的圆心和半径"""
+    """Calculate the center and radius of the track"""
     pt = np.sqrt(cond['p_momx']**2 + cond['p_momy']**2)
-    r = pt * 333.564 / 100  # 转换为米
+    r = pt * 333.564 / 100  # Convert to meters
     sign = 1 if cond['p_charge'] >= 0.5 else -1
     angle = np.arctan2(cond['p_momy'], cond['p_momx'])
     cx = cond['t_middle_x'] - r * np.cos(angle - sign * np.pi/2)
@@ -16,7 +16,7 @@ def calculate_track_parameters(cond):
     return pt, r, sign, cx, cy
 
 def visualize_tracks(args):
-    """核心可视化流程"""
+    """Core visualization process"""
     df_hits = pd.read_csv(args.input1)
     df_mcPar = pd.read_csv(args.input2)
     mode = args.mode.lower()
@@ -44,18 +44,18 @@ def visualize_tracks(args):
             else:
                 p_pt_text = "p_pt = N/A"
 
-            # 在图上添加文本
+            # Add text to the figure
             info_text = f"Event ID: {event_id}\n{p_pt_text}\n{t_pt_text}"
             ax.text(0.02, 0.98, info_text,
                    transform=ax.transAxes,
                    ha='left', va='top',
                    bbox=dict(facecolor='white', alpha=0.8),
                    fontsize=10)
-            # ========== 通用处理 ==========
-            # 生成hit_index
+            # ========== General processing ==========
+            # Generate hit_index
             event_data['hit_index'] = event_data.groupby(['t_event', 't_middle_x', 't_middle_y']).ngroup()
 
-            # 原始径迹点
+            # Original track points
             original_tracks = {}
             if mode == 'dual':
                 original_tracks[1] = event_data[event_data['t_trackIndex'] == 1]
@@ -71,9 +71,9 @@ def visualize_tracks(args):
                           label=f'Original Track {track_id}' if mode=='dual' else 'Original Track',
                           alpha=0.7)
 
-            # ========== 模式分支处理 ==========
+            # ========== Mode-specific processing ==========
             if mode == 'dual':
-                # 双径迹模式特有处理
+                # Dual track mode specific processing
                 merged = pd.merge(
                     event_data[event_data['recTrackId'] == 0],
                     event_data[event_data['recTrackId'] == 1],
@@ -82,11 +82,11 @@ def visualize_tracks(args):
                     how='outer'
                 ).fillna({'if_rec_0': 0, 'if_rec_1': 0, 't_trackIndex_0': -1, 't_trackIndex_1': -1})
 
-                # 噪声点处理
+                # Noise point processing
                 noise_mask = (merged['t_trackIndex_0'] == 0) & (merged['t_trackIndex_1'] == 0)
                 noise_points = merged[noise_mask]
 
-                # 正确重建处理
+                # Correct reconstruction processing
                 for track_id in [1, 2]:
                     mask = (
                         ((merged[f't_trackIndex_0'] == track_id) & (merged[f'if_rec_0'] == 1)) |
@@ -97,10 +97,10 @@ def visualize_tracks(args):
                               edgecolor=colors[track_id], facecolor='none', marker='o', s=25,
                               label=f'Correct Reco Track{track_id}')
 
-            else:  # 单径迹模式
-                # 噪声点处理
+            else:  # Single track mode
+                # Noise point processing
                 noise_points = event_data[event_data['t_trackIndex'] == 0]
-                # 正确重建处理
+                # Correct reconstruction processing
                 correct_reco = event_data[
                     (event_data['t_trackIndex'] == 1) &
                     (event_data['if_rec'] == 1)
@@ -109,12 +109,12 @@ def visualize_tracks(args):
                           edgecolor='orange', facecolor='none', marker='o', s=25,
                           label='Correct Reco')
 
-            # ========== 通用元素 ==========
-            # 绘制噪声点
+            # ========== General elements ==========
+            # Draw noise points
             ax.scatter(noise_points['t_middle_x'], noise_points['t_middle_y'],
                       color='gray', marker='o', s=20, label='Noise', alpha=0.6)
 
-            # 凝聚点处理
+            # Condensate point processing
             cond_points = event_data[event_data['if_cond'] == 1]
             condensate_colors = ['blue', 'cyan'] if mode=='dual' else ['blue']
 
@@ -126,7 +126,7 @@ def visualize_tracks(args):
                               label=f'Condensate Track{track_id+1}' if mode=='dual' else 'Condensate',
                               zorder=5)
 
-                    # 绘制理论径迹
+                    # Draw theoretical track
                     cond = track_cond.iloc[0]
                     pt, r, sign, cx, cy = calculate_track_parameters(cond)
                     edge_color = colors[cond['t_trackIndex']] if mode=='dual' else 'orange'
@@ -137,7 +137,7 @@ def visualize_tracks(args):
                         linewidth=1.5, alpha=0.8, zorder=0
                     ))
 
-            # 图像装饰
+            # Figure decoration
             title_suffix = "Dual Tracks" if mode=='dual' else "Single Track"
             ax.set(xlim=(-0.81,0.81), ylim=(-0.81,0.81),
                   xlabel='X (m)', ylabel='Y (m)',
@@ -151,20 +151,20 @@ def visualize_tracks(args):
             plt.close()
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description='粒子径迹可视化工具')
-    parser.add_argument('--input1', required=True, help='input hits.csv')
-    parser.add_argument('--input2', required=True, help='input results.csv')
-    parser.add_argument('--output', required=True, help='输出PDF文件路径')
-    parser.add_argument('--max_events', type=int, default=10, help='最大显示事例数')
-    parser.add_argument('--mode', required=True, choices=['single', 'dual'],help='可视化模式: single-单径迹, dual-双径迹')
+    parser = argparse.ArgumentParser(description='BESIII Event visualization')
+    parser.add_argument('--inputHit', required=True, help='input hits.csv')
+    parser.add_argument('--inputTrack', required=True, help='input results.csv')
+    parser.add_argument('--output', default="display.pdf", help='output PDF file path')
+    parser.add_argument('--max_events', type=int, default=10, help='maximum number of events to display')
+    parser.add_argument('--mode', default='single', choices=['single', 'dual'], help='visualization mode: single-single track, dual-dual tracks')
     args = parser.parse_args()
 
     visualize_tracks(args)
 
-#==============================================单径迹模式====================================================
+#==============================================Single Track Mode====================================================
 #  python display_event.py --input evaluation_hits_1track.csv --output single.pdf --mode single --max_events 100
 #===========================================================================================================
 
-#==============================================双径迹模式====================================================
+#==============================================Dual Track Mode====================================================
 #  python display_event.py --input evaluation_hits_2track.csv --output dual.pdf --mode dual --max_events 100
 #===========================================================================================================
