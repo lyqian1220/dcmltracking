@@ -10,7 +10,8 @@
 #include "BesPipParameter.hh"
 #include "SimUtil/ReadBoostRoot.hh"
 #include <fstream>
-#include <strstream>
+// #include <strstream>
+#include <sstream>
 using namespace std;
 
 BesPipParameter::BesPipParameter() {}
@@ -50,31 +51,31 @@ void BesPipParameter::ReadData() {
     inputNo++;
     switch ( inputNo )
     {
-    case 1: istrstream( p ) >> goldLayer[0] >> goldLayer[1] >> goldLayer[2]; break;
-    case 2: istrstream( p ) >> innerBe[0] >> innerBe[1] >> innerBe[2]; break;
-    case 3: istrstream( p ) >> oilLayer[0] >> oilLayer[1] >> oilLayer[2]; break;
-    case 4: istrstream( p ) >> outerBe[0] >> outerBe[1] >> outerBe[2]; break;
+    case 1: std::istringstream( p ) >> goldLayer[0] >> goldLayer[1] >> goldLayer[2]; break;
+    case 2: std::istringstream( p ) >> innerBe[0] >> innerBe[1] >> innerBe[2]; break;
+    case 3: std::istringstream( p ) >> oilLayer[0] >> oilLayer[1] >> oilLayer[2]; break;
+    case 4: std::istringstream( p ) >> outerBe[0] >> outerBe[1] >> outerBe[2]; break;
     case 5:
-      istrstream( p ) >> innerBeSide[0] >> innerBeSide[1] >> innerBeSide[2] >>
+      std::istringstream( p ) >> innerBeSide[0] >> innerBeSide[1] >> innerBeSide[2] >>
           innerBeSide[3] >> innerBeSide[4];
       break;
     case 6:
-      istrstream( p ) >> innerAl[0] >> innerAl[1] >> innerAl[2] >> innerAl[3] >> innerAl[4];
+      std::istringstream( p ) >> innerAl[0] >> innerAl[1] >> innerAl[2] >> innerAl[3] >> innerAl[4];
       break;
     case 7:
-      istrstream( p ) >> AlRing[0] >> AlRing[1] >> AlRing[2] >> AlRing[3] >> AlRing[4];
+      std::istringstream( p ) >> AlRing[0] >> AlRing[1] >> AlRing[2] >> AlRing[3] >> AlRing[4];
       break;
     case 8:
-      istrstream( p ) >> outerAl[0] >> outerAl[1] >> outerAl[2] >> outerAl[3] >> outerAl[4];
+      std::istringstream( p ) >> outerAl[0] >> outerAl[1] >> outerAl[2] >> outerAl[3] >> outerAl[4];
       break;
     case 9:
-      istrstream( p ) >> AgLayer[0] >> AgLayer[1] >> AgLayer[2] >> AgLayer[3] >> AgLayer[4];
+      std::istringstream( p ) >> AgLayer[0] >> AgLayer[1] >> AgLayer[2] >> AgLayer[3] >> AgLayer[4];
       break;
     case 10:
-      istrstream( p ) >> CuLayer[0] >> CuLayer[1] >> CuLayer[2] >> CuLayer[3] >> CuLayer[4];
+      std::istringstream( p ) >> CuLayer[0] >> CuLayer[1] >> CuLayer[2] >> CuLayer[3] >> CuLayer[4];
       break;
     case 11:
-      istrstream( p ) >> AlCover[0] >> AlCover[1] >> AlCover[2] >> AlCover[3] >> AlCover[4];
+      std::istringstream( p ) >> AlCover[0] >> AlCover[1] >> AlCover[2] >> AlCover[3] >> AlCover[4];
     }
   }
 }

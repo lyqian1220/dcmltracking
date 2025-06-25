@@ -35,7 +35,7 @@ MdcTrackHelper *MdcTrackHelper::instance() {
 
 MdcTrackHelper::MdcTrackHelper() {
   // Initalze magnetic flied
-  Gaudi::svcLocator()->service("MagneticFieldSvc", m_pIMF);
+  StatusCode sc1 = Gaudi::svcLocator()->service("MagneticFieldSvc", m_pIMF);
   if (!m_pIMF) {
     std::cout << " ERROR Unable to open Magnetic field service " << std::endl;
   }
@@ -44,7 +44,7 @@ MdcTrackHelper::MdcTrackHelper() {
   Bz = m_pIMF->getReferField() * gaussToTesla;
 
   // Initialize MdcGeomSvc
-  Gaudi::svcLocator()->service("MdcGeomSvc", m_mdcGeomSvc);
+  StatusCode sc2 = Gaudi::svcLocator()->service("MdcGeomSvc", m_mdcGeomSvc);
   if (!m_mdcGeomSvc) {
     std::cout << " FATAL Could not load MdcGeomSvc!  " << std::endl;
   }
@@ -444,7 +444,7 @@ void MdcTrackHelper::getNHitOnRecMdcTrack(
 bool MdcTrackHelper::getTurnId(std::map<unsigned int, int> &turnIds) const {
 
   IDataProviderSvc *eventSvc;
-  Gaudi::svcLocator()->service("EventDataSvc", eventSvc);
+  StatusCode sc = Gaudi::svcLocator()->service("EventDataSvc", eventSvc);
   SmartDataPtr<Event::MdcMcHitCol> mdcMcHitCol(eventSvc,
                                                "/Event/MC/MdcMcHitCol");
   if (!mdcMcHitCol || 0 == mdcMcHitCol->size())
@@ -513,7 +513,7 @@ bool MdcTrackHelper::getMaxDeltaMom(
     std::map<unsigned int, double> &sumDeltaMoms,
     std::map<unsigned int, double> &sumAngles) const {
   IDataProviderSvc *eventSvc;
-  Gaudi::svcLocator()->service("EventDataSvc", eventSvc);
+  StatusCode sc = Gaudi::svcLocator()->service("EventDataSvc", eventSvc);
   SmartDataPtr<Event::MdcMcHitCol> mdcMcHitCol(eventSvc,
                                                "/Event/MC/MdcMcHitCol");
   if (!mdcMcHitCol || 0 == mdcMcHitCol->size())
@@ -586,7 +586,8 @@ bool MdcTrackHelper::getDistFirstToLastHit(
   bool debug = false;
 
   IDataProviderSvc *eventSvc;
-  Gaudi::svcLocator()->service("EventDataSvc", eventSvc);
+  StatusCode sc;
+  sc = Gaudi::svcLocator()->service("EventDataSvc", eventSvc);
   SmartDataPtr<Event::MdcMcHitCol> mdcMcHitCol(eventSvc,
                                                "/Event/MC/MdcMcHitCol");
   if (!mdcMcHitCol || 0 == mdcMcHitCol->size())
@@ -604,7 +605,7 @@ bool MdcTrackHelper::getDistFirstToLastHit(
 
   // get MdcUtilitySvc
   IMdcUtilitySvc *mdcUtilitySvc;
-  StatusCode sc = Gaudi::svcLocator()->service("MdcUtilitySvc", mdcUtilitySvc);
+  sc = Gaudi::svcLocator()->service("MdcUtilitySvc", mdcUtilitySvc);
   if (!sc.isSuccess()) {
     std::cout << "Could not get MdcUtilitySvc" << std::endl;
     return false;
@@ -841,7 +842,7 @@ int MdcTrackHelper::tagSimilarByExtrapolate(RecMdcTrack *trk1,
 IMdcCalibFunSvc *MdcTrackHelper::GetMdcCalibFunSvc() const {
   if (nullptr == m_mdcCalibFunSvc) {
     // MDC calibration function service
-    Gaudi::svcLocator()->service("MdcCalibFunSvc", m_mdcCalibFunSvc);
+    StatusCode sc = Gaudi::svcLocator()->service("MdcCalibFunSvc", m_mdcCalibFunSvc);
     if (nullptr == m_mdcCalibFunSvc) {
       cout << "Could not load MdcCalibFunSvc in MdcTrackHelper!" << endl;
     }
