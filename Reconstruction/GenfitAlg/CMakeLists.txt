@@ -1,0 +1,26 @@
+boss_add_module(GenfitAlg
+    SOURCES
+        src/GenfitAlg.cpp
+        src/GenfitField.cpp
+        src/GenfitFitter.cpp
+        src/GenfitMaterialInterface.cpp
+        src/GenfitMsg.cpp
+        src/GenfitTrack.cpp
+    LINK
+        EventModel
+        Gaudi::GaudiKernel
+        BesROOT
+        GenFit
+        Identifier
+        EventModel
+        EvTimeEvent
+        EventNavigator
+        MdcTrackHelper
+        MdcCalibFunSvcLib
+        MdcGeomSvcLib
+        MdcRawEvent
+        MdcRecEvent
+        RawDataProviderSvcLib
+        ReconEvent
+        MagneticFieldSvcLib
+)
