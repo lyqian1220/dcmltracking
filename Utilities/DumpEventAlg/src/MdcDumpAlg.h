@@ -3,7 +3,10 @@
 //-------------------------------------------------------------
 #include "GaudiKernel/Algorithm.h"
 #include "TVector3.h"
-
+#  include "CLHEP/Geometry/Point3D.h"
+#  ifndef ENABLE_BACKWARDS_COMPATIBILITY
+typedef HepGeom::Point3D<double> HepPoint3D;
+#  endif
 #include <string>
 #include <fstream>
 #include <map>
@@ -14,11 +17,11 @@ class IRawDataProviderSvc;
 class MdcDigi;
 class MdcTrackUtil;
 class RecMdcHit;
-class Event::MdcMcHit;
-// namespace Event
-// {
-//     class MdcMcHit;
-// }
+// class Event::MdcMcHit;
+namespace Event
+{
+    class MdcMcHit;
+}
 
 class MdcDumpAlg : public Algorithm
 {
@@ -46,6 +49,7 @@ private:
     int m_iEvent, m_debug, m_nRecHitEvt, m_iFile, m_maxBatchSize,
         m_firstEvent, m_skipEvent, m_singleTrackPdgMC, m_minMdcDigi,
         m_run, m_evt, m_t0Stat, m_isRandomTrg, m_nTrack, m_chargeParticle, m_iEventFill;
+    int m_getDigiFlag;
 
     double m_t0;
     HepPoint3D m_IP;
