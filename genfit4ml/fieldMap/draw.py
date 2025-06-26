@@ -32,22 +32,22 @@ def plot_2d_histogram_x0(x, y, Bz, x_tolerance=0.01):
     mask = np.abs(x) < x_tolerance
     y_filtered = y[mask]
     Bz_filtered = Bz[mask]
-    
+
     if len(y_filtered) == 0:
         print("Warning: No data points found near x=0 plane.")
         return
-    
+
     plt.figure(figsize=(10, 8))
     # 创建2D直方图
     hist, y_edges = np.histogram(y_filtered, weights=Bz_filtered, bins=50)
     counts, _ = np.histogram(y_filtered, bins=y_edges)
     with np.errstate(divide='ignore', invalid='ignore'):
         avg_Bz = hist / counts
-    
+
     # 绘制热图
     plt.scatter(y_filtered, Bz_filtered, c=Bz_filtered, cmap='viridis', alpha=0.6)
     plt.colorbar(label='Bz Value')
-    
+
     #plt.title(f'2D Histogram of Bz at x≈0 plane (|x|<{x_tolerance})', fontsize=14)
     plt.xlabel('y coordinate', fontsize=12)
     plt.ylabel('Bz Value', fontsize=12)
@@ -57,13 +57,13 @@ def plot_2d_histogram_x0(x, y, Bz, x_tolerance=0.01):
 
 # 主程序
 if __name__ == "__main__":
-    filename = 'fieldMap_boss.txt'  # 替换为你的文件名
-    
+    filename = 'fieldMap_boss.txt'
+
     x, y, z, Bx, By, Bz = read_data(filename)
-    
+
     # 绘制Bz的一维直方图
     plot_1d_histogram(Bz)
-    
+
     # 绘制x=0平面上的Bz二维直方图
     plot_2d_histogram_x0(x, y, Bz, x_tolerance=0.025)  # 调整x_tolerance以获取足够的数据点
-        
+

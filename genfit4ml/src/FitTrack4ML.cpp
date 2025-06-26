@@ -5,95 +5,71 @@
 #include <map>
 #include "TVector3.h"
 #include <TMatrixDSym.h>
-#include "Genfit4MLUtil.h"
 #include <WireMeasurementNew.h>
 #include <RKTrackRep.h>
 #include <Track.h>
 #include <KalmanFitterInfo.h>
 #include <AbsKalmanFitter.h>
 #include <KalmanFittedStateOnPlane.h>
-#include <FieldManager.h>
-#include <TGeoManager.h>
 #include <KalmanFitter.h>
 #include <DAF.h>
-#include <MaterialEffects.h>
-#include <TGeoMaterialInterface.h>
+
+#include "Genfit4MLUtil.h"
 #include "BESIIIField.h"
-
-
 
 int main(int argc, char *argv[])
 {
+    int debug = 0;
 
+    // Get the track and hits from the command line arguments
     std::vector<Hit> hits;
     TrackCand trackCand;
     getInput(argc, argv, hits, trackCand);
 
-    std::map<int, TVector3 *> endPoint1s;
-    std::map<int, TVector3 *> endPoint2s;
+    // initialize the geometry, field and wire positions etc.
+    std::map<int, TVector3> endPoint1s;
+    std::map<int, TVector3> endPoint2s;
+    initializeGenfit(endPoint1s, endPoint2s, debug);
 
+    // initialize the fitting setup constants
     const int nIter = 100;      // max number of iterations
     const double dPVal = 1.E-3; // convergence criterion
-
     const bool resort = true;
     const bool prefit = true; // make a simple Kalman iteration before the actual fit
     const bool refit = false; // if fit did not converge, try to fit again
 
-    const int pdg = 11; // particle pdg code
-
-    const bool debug = true;
-
-    // init fitter
+    // initialize fitter
     genfit::AbsKalmanFitter *fitter = new genfit::DAF();
     fitter->setMaxIterations(nIter);
 
-    fs::path projectDir = getProjectRootDir();
-
-    if (projectDir.empty())
-    {
-        std::cerr << "Error: Project root directory not found." << std::endl;
-        return 1;
-    }
-
-    // initialize geometry
-    new TGeoManager("Geometry", "BES geometry");
-    auto geom_path = (projectDir / "geometry/Bes3MdcGeom_200720.root").string();
-    TGeoManager::Import(geom_path.c_str());
-    std::cout << "Import geometry from " << geom_path << std::endl;
-    auto wire_pos_path = (projectDir / "geometry/BESIII_MDC_wire_position.txt").string();
-    std::cout << "Import wire position from " << wire_pos_path << std::endl;
-    readWires(wire_pos_path.c_str(), endPoint1s, endPoint2s);
-
-    // Initialize field manager
-    genfit::FieldManager::getInstance()->useCache(true, 8);
-    genfit::FieldManager::getInstance()->init(new BESIIIField((projectDir / "fieldMap/2008-05-27BESIII-field-Mode4.dat").c_str()));
-    genfit::MaterialEffects::getInstance()->init(new genfit::TGeoMaterialInterface());
-
-    genfit::Track *fitTrack;
-
-    unsigned int nEvents = 1;
     // main loop
+    unsigned int nEvents = 1;
     for (unsigned int iEvent = 0; iEvent < nEvents; ++iEvent)
     {
+        genfit::Track *fitTrack;
 
-        std::cout << "Event Nr. " << iEvent << " ";
+        if (debug)
+        {
+            std::cout << "Event No. " << iEvent << std::endl;
+        }
 
         // create track
-        createTrackFromTrackCand(trackCand, fitTrack, pdg, debug);
+        createTrackFromTrackCand(trackCand, fitTrack, debug);
         if (!fitTrack)
         {
             std::cerr << "Error creating track from file." << std::endl;
-            continue;
+            exit(1);
         }
         fitTrack->checkConsistency();
 
-        // 读取file并创建测量
+        // create measurements from hits
         createMeasurementsFromHits(hits, fitTrack, endPoint1s, endPoint2s, debug);
 
         // do the fit
         try
         {
-            if (debug){
+            if (debug)
+            {
                 std::cout << "Starting the fitter" << std::endl;
             }
 
@@ -113,7 +89,7 @@ int main(int argc, char *argv[])
         {
             std::cerr << e.what();
             std::cerr << "Exception, next track" << std::endl;
-            continue;
+            exit(1);
         }
 
         genfit::RKTrackRep *rep = static_cast<genfit::RKTrackRep *>(fitTrack->getCardinalRep());
@@ -136,6 +112,7 @@ int main(int argc, char *argv[])
         if (!fitTrack->getFitStatus(rep)->isFitConverged())
         {
             std::cout << "Track could not be fitted successfully! Fit is not converged! \n";
+            exit(1);
             continue;
         }
 
@@ -143,6 +120,7 @@ int main(int argc, char *argv[])
         if (tp == nullptr)
         {
             std::cout << "Track has no TrackPoint with fitterInfo! \n";
+            exit(1);
             continue;
         }
         genfit::KalmanFittedStateOnPlane kfsop(*(static_cast<genfit::KalmanFitterInfo *>(tp->getFitterInfo(rep))->getBackwardUpdate()));
@@ -151,27 +129,29 @@ int main(int argc, char *argv[])
             std::cout << "state before extrapolating back to reference plane \n";
             kfsop.Print();
         }
-        Helix5 helix5b;
-        getHelix5Parameter(fitTrack, rep, helix5b);
-        std::cout << "helix5b origin: " << helix5b.d0 << " " << helix5b.phi0 << " " << helix5b.kappa << " " << helix5b.z0 << " " << helix5b.tanl << std::endl;
-        std::cout << "genfit helix5b pt " << fabs(1. / helix5b.kappa) << " momentum " << helix5b.mom.Mag() << std::endl;
 
-        // extrapolate back to reference point.
+        // extrapolate back to the reference point origin
+        TVector3 pivotPoint(0.,0.,0.);
         try
         {
-            rep->extrapolateToPoint(kfsop, TVector3(0., 0., 0.));
+            rep->extrapolateToPoint(kfsop, pivotPoint, false);
         }
         catch (genfit::Exception &e)
         {
             std::cerr << "Exception, next track" << std::endl;
             std::cerr << e.what();
-            continue;
+            exit(1);
         }
+
         Helix5 helix5;
-        getHelix5Parameter(fitTrack, rep, helix5);
-        std::cout << "helix5 origin: " << helix5.d0 << " " << helix5.phi0 << " " << helix5.kappa << " " << helix5.z0 << " " << helix5.tanl << std::endl;
-        std::cout << "genfit helix5 pt " << fabs(1. / helix5.kappa) << " momentum " << helix5.mom.Mag() << std::endl;
+        getHelix5Parameter(kfsop, rep, helix5);
+        pivot(helix5, pivotPoint);
+        if (debug)
+        {
+            kfsop.Print();
+            std::cout << "helix5 origin: " << helix5.d0 << " " << helix5.phi0 << " " << helix5.kappa << " " << helix5.z0 << " " << helix5.tanl << " pt " << fabs(1. / helix5.kappa) << " momentum " << helix5.mom.Mag() << std::endl;
+        }
 
     } // end loop over events
-    return 1;
+    return 0;
 }

@@ -19,8 +19,8 @@ bool debug = true;
 int main()
 {
 
-    std::map<int, TVector3 *> endPoint1s;
-    std::map<int, TVector3 *> endPoint2s;
+    std::map<int, TVector3> endPoint1s;
+    std::map<int, TVector3> endPoint2s;
 
     const int nIter = 100;      // max number of iterations
     const double dPVal = 1.E-3; // convergence criterion
@@ -31,7 +31,7 @@ int main()
 
     const int pdg = 11; // particle pdg code
 
-    const bool debug = true;
+    const int debug = 0;
 
     // init fitter
     genfit::AbsKalmanFitter *fitter = new genfit::DAF();

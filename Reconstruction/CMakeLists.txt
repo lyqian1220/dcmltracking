@@ -1,2 +1,2 @@
 add_subdirectory(MLTrackingAlg)
-#add_subdirectory(GenfitAlg)
+add_subdirectory(GenfitAlg)

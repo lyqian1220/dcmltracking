@@ -11,7 +11,7 @@
 /// Calss for translating Field into genfit::AbsBField
 class BESIIIField : public genfit::AbsBField{
   public:
-    BESIIIField(const char* fieldFileName, bool debug=false);
+    BESIIIField(const char* fieldFileName, int debug= 0);
     virtual ~BESIIIField(){;}
 
 
@@ -32,6 +32,6 @@ private:
     double m_max_FL[3]={0,0,0};
     double m_min_FL[3]={0,0,0};
     double m_zOffSet;
-    bool m_debug=false;
+    int m_debug{0};
 };
 #endif

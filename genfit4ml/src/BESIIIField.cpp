@@ -7,7 +7,7 @@ using namespace std;
 ///-------------------------------------------------------------
 /// BESIIIField constructor
 ///-------------------------------------------------------------
-BESIIIField::BESIIIField(const char *fieldFileName, bool debug)
+BESIIIField::BESIIIField(const char *fieldFileName, int debug)
 {
     m_debug = debug;
     parseFile(fieldFileName);
@@ -35,7 +35,7 @@ void BESIIIField::get(double posX, double posY, double posZ, double &Bx, double 
     By = B.Y() *10000;
     Bz = B.Z() *10000;
 
-    if (m_debug)
+    if (m_debug>0)
     {
         std::cout << "BESIIIField " << pos.X() << " " << pos.Y() << " " << pos.Z() << " " << Bx << " " << By << " " << Bz << std::endl;
     }
@@ -50,7 +50,7 @@ void BESIIIField::parseFile(const char *fieldFileName)
 
     char line[255];
     std::ifstream infile(fieldFileName);
-    if (m_debug)
+    if (m_debug>0)
     {
         std::cout << "Reading field map from file: " << fieldFileName << std::endl;
     }
@@ -94,7 +94,7 @@ void BESIIIField::parseFile(const char *fieldFileName)
 
         // Get the GEOMETRY
         infile.getline(line, 255);
-        if (m_debug)
+        if (m_debug>0)
         {
             std::cout << line << std::endl;
         }
@@ -112,7 +112,7 @@ void BESIIIField::parseFile(const char *fieldFileName)
                 continue;
             ig++;
         } while (token != NULL);
-        if (m_debug)
+        if (m_debug>0)
         {
             std::cout << "sGeom " << sGeom[0] << " " << sGeom[1] << " " << sGeom[2] << " " << sGeom[3] << " " << sGeom[4] << " " << sGeom[5] << " " << sGeom[6] << std::endl;
         }
@@ -126,7 +126,7 @@ void BESIIIField::parseFile(const char *fieldFileName)
         m_Nxyz[2] = atoi(sGeom[5].c_str());
         m_zOffSet = atof(sGeom[6].c_str()) * CLHEPUnit::cm;
 
-        if (m_debug)
+        if (m_debug>0)
         {
             std::cout << "m_Dxyz[0] " << m_Dxyz[0] << " m_Dxyz[1] " << m_Dxyz[1] << " m_Dxyz[2] " << m_Dxyz[2] << std::endl;
             std::cout << "m_Nxyz[0] " << m_Nxyz[0] << " m_Nxyz[1] " << m_Nxyz[1] << " m_Nxyz[2] " << m_Nxyz[2] << std::endl;
@@ -202,7 +202,7 @@ void BESIIIField::parseFile(const char *fieldFileName)
             double fy = atof(sFy.c_str()) * CLHEPUnit::tesla;
             double fz = atof(sFz.c_str()) * CLHEPUnit::tesla;
             // for debug
-            if (m_debug)
+            if (m_debug>0)
             {
                 cout << "gxyz, fxyz is " << gx << ", " << gy << ", " << gz << "," << fx << ", " << fy << ", " << fz << endl;
             }
@@ -241,7 +241,7 @@ void BESIIIField::parseFile(const char *fieldFileName)
     m_min_FL[2] = -120.0 * CLHEPUnit::cm;
     m_max_FL[2] = m_min_FL[2] + (m_Nxyz[2] - 1) * m_Dxyz[2];
 
-    if(m_debug){
+    if(m_debug>0){
         std::cout << " finish reading file " << std::endl;
     }
     return;
@@ -257,7 +257,7 @@ void BESIIIField::fieldVector(const TVector3 &newr, TVector3 &newb) const
     }
     else
     {
-        if (m_debug)
+        if (m_debug>0)
         {
             std::cout << "BESIIIField::fieldVector: out of range. Use (0,0,1) tesla" << std::endl;
         }

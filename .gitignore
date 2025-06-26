@@ -31,7 +31,6 @@ RootEventDataDict*
 .swp
 
 # CMake build files
-*/cmake/
 */build/
 */CMakeFiles/
 */CMakeCache.txt

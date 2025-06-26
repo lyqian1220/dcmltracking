@@ -75,18 +75,23 @@ struct Helix5
 namespace fs = std::filesystem;
 
 fs::path getProjectRootDir();
+void initializeGenfit( std::map<int, TVector3> &endPoint1s, std::map<int, TVector3> &endPoint2s, int debug=0);
+
 void createHelix(TVector3 &pos, TVector3 &mom, double charge, Helix5& helix5);
 void pivot(Helix5& helix5, TVector3 newPivot);
 void handler(int sig);
-void readWires(const char *geomFileName, std::map<int, TVector3 *> &endPoint1s, std::map<int, TVector3 *> &endPoint2s);
+void readWires(const char *geomFileName, std::map<int, TVector3> &endPoint1s, std::map<int, TVector3> &endPoint2s);
 void createTrackFromFile(const std::string &filename, genfit::Track*& fTrack, int lineNumber = 0, int pdg = -211, bool debug = false);
-void createMeasurementsFromFile(const std::string &filename, std::map<int, TVector3 *> &endPoints1, std::map<int, TVector3 *> &endPoints2,
+void createMeasurementsFromFile(const std::string &filename, std::map<int, TVector3> &endPoints1, std::map<int, TVector3> &endPoints2,
                                 genfit::Track *fTrack, bool debug = false);
+genfit::WireMeasurementNew* createWireMeasurement(Hit hit, TVector3 endPoint1, TVector3 endPoint2,
+                             int iHit, genfit::TrackPoint*, bool debug = false);
 void getHelix5Parameter(const genfit::Track *track, const genfit::RKTrackRep *rep, Helix5 &helix5);
-void createTrackFromTrackCand(const TrackCand &trackCand, genfit::Track *&fTrack, int pdg = -211, bool debug = false);
+void getHelix5Parameter(genfit::StateOnPlane state, const genfit::RKTrackRep *rep, Helix5 &helix5);
+void createTrackFromTrackCand(const TrackCand &trackCand, genfit::Track *&fTrack, bool debug = false);
 void createMeasurementsFromHits(const std::vector<Hit> &hits,
                                 genfit::Track *fTrack,
-                                std::map<int, TVector3 *> &endPoint1s,
-                                std::map<int, TVector3 *> &endPoint2s,
+                                std::map<int, TVector3> &endPoint1s,
+                                std::map<int, TVector3> &endPoint2s,
                                 bool debug=false);
-int getInput(int argc, char *argv[], std::vector<Hit> &hits, TrackCand &trackCand);
+int getInput(int argc, char *argv[], std::vector<Hit> &hits, TrackCand &trackCand, int debug=0);
