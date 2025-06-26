@@ -1,17 +1,8 @@
-//--------------------------------------------------------------
-// Private Application Configuration options
-//--------------------------------------------------------------
-#include "$HLTMAKERALGROOT/share/jobOptions_HltMakerAlg.txt"
 #include "$RAWDATAPROVIDERSVCROOT/share/jobOptions_RawDataProviderSvc.txt"
-#include "$VERTEXFITROOT/share/jobOptions_VertexDbSvc.txt"
-#include "$MAGNETICFIELDROOT/share/MagneticField.txt"
+#include "$MDCCALIBFUNSVCROOT/share/job_MdcCalibFunSvc.txt"
 #include "$MDCUTILITYSVCROOT/share/jobOptions_MdcUtilitySvc.txt"
+
 ApplicationMgr.DLLs += {"DumpEventAlg","MdcGeomSvc"};
 ApplicationMgr.TopAlg += {"MdcDumpAlg"};
 ApplicationMgr.ExtSvc += {"MdcGeomSvc"};
 
-//==============================================================
-//
-// End of job options file
-//
-//##############################################################
