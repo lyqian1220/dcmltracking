@@ -30,9 +30,10 @@ using namespace Event;
 
 MdcDumpAlg::MdcDumpAlg(const std::string &name, ISvcLocator *pSvcLocator) : Algorithm(name, pSvcLocator)
 {
-    declareProperty("debug", m_debug = false);
-    declareProperty("csvFileName", m_csvFileName = "data.csv");
-    declareProperty("maxBatchSize", m_maxBatchSize = 50000);
+    declareProperty("debug",          m_debug = false);
+    declareProperty("csvFileName",    m_csvFileName = "data.csv");
+    declareProperty("maxBatchSize",   m_maxBatchSize = 50000);
+    declareProperty("getDigiFlag",    m_getDigiFlag = 0);
 }
 
 bool compareDigiId(MdcDigi *digi1, MdcDigi *digi2)
@@ -182,7 +183,7 @@ bool MdcDumpAlg::dumpCsvFile()
         }
     }
 
-    /// dump MC particles
+    /// Get MC particles
     std::unordered_map<int, std::array<double, 6>> mcParticleMap;
     SmartDataPtr<Event::McParticleCol> mcParticleCol(eventSvc(),
                                                      "/Event/MC/McParticleCol");
@@ -208,6 +209,24 @@ bool MdcDumpAlg::dumpCsvFile()
             (*iterMc)->initialFourMomentum().y(),
             (*iterMc)->initialFourMomentum().z()};
     } // end of loop over McParticleCol
+
+    // Get MdcMcHitCol
+    SmartDataPtr<Event::MdcMcHitCol> mdcMcHitCol(eventSvc(),"/Event/MC/MdcMcHitCol");
+    if (!mdcMcHitCol)
+    {
+        std::cout << "Could not find MdcMcHitCol" << std::endl;
+        return false;
+    }else{
+        MdcMcHitCol::iterator iterMcHit=mdcMcHitCol->begin();
+        for(;iterMcHit!=mdcMcHitCol->end();iterMcHit++){
+            int mdcMcHit_layer=MdcID::layer((*iterMcHit)->identify());
+            int mdcMcHit_cell=MdcID::wire((*iterMcHit)->identify());
+            int mdcMcHit_gid=m_mdcGeomSvc->Wire(mdcMcHit_layer,mdcMcHit_cell)->Id();
+            if(m_mdcMcHitMap[mdcMcHit_gid] == nullptr || ((*iterMcHit)->getDriftDistance() < m_mdcMcHitMap[mdcMcHit_gid]->getDriftDistance())){
+                m_mdcMcHitMap[mdcMcHit_gid] = (*iterMcHit);
+            }
+        }
+    }// end of loop over MdcMcHitCol
 
     /// Get MdcDigiCol
     MdcDigiVec mdcDigiVec = m_rawDataProviderSvc->getMdcDigiVec(m_getDigiFlag);
@@ -241,7 +260,7 @@ bool MdcDumpAlg::dumpCsvFile()
         float middleX = (end0.x() + end1.x()) / 2.;
         float middleY = (end0.y() + end1.y()) / 2.;
 
-        // Get McHit
+        // Get mdcMcHit        
         float PID = -999;
         double posX = -999;
         double posY = -999;
@@ -313,7 +332,7 @@ bool MdcDumpAlg::dumpCsvFile()
             << gid << ","
             << layer << ","
             << wire << ","
-            << loclayer << ","
+            << localLayer << ","
             << sLayer << ","
             << rawDriftDist << ","
             << rawDriftDistErr << ","
