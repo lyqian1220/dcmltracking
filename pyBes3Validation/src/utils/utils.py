@@ -16,3 +16,19 @@ def get_charge_from_pdg(pdg_code):
         return 1
     else:
         return -1
+
+def get_particle_id_from_track_index(track_index: int, **kwargs) -> int:
+    """
+    Get the particle ID from the track index.
+
+    Args:
+        track_index (int): The index of the track.
+        track_ids (list): A list of particle IDs corresponding to the tracks.
+
+    Returns:
+        int: The particle ID corresponding to the given track index.
+    """
+    if track_index >= 1000:
+        track_index -= 1000
+
+    return track_index
