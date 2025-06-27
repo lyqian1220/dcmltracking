@@ -20,6 +20,6 @@ private:
     void storeTrack(Tracks tracks, Hits hits);
     void storeHits(int trackId, Hits hits, HitRefVec &hitRefVec);
 
-    PyObject* m_pModule{nullptr};
-    PyObject* m_pFunc{nullptr};
+    PyObject* pModule{nullptr};
+    PyObject* pFunc{nullptr};
 };

@@ -30,13 +30,13 @@ DECLARE_COMPONENT(MLTrackingAlg)
 
 MLTrackingAlg::MLTrackingAlg(const std::string &name, ISvcLocator *pSvcLocator) : MLTrackingAlgBase(name, pSvcLocator)
 {
-    declareProperty("debug", m_debug = false);
+    declareProperty("debug", debug = false);
 }
 
 MLTrackingAlg::~MLTrackingAlg()
 {
-    Py_XDECREF(m_pModule);
-    Py_XDECREF(m_pFunc);
+    Py_XDECREF(pModule);
+    Py_XDECREF(pFunc);
 }
 
 StatusCode MLTrackingAlg::initialize()
@@ -78,8 +78,8 @@ StatusCode MLTrackingAlg::execute()
     {
         return StatusCode::FAILURE;
     }
-    if( m_debug ){
-        std::cout<<"run "<<m_eventHeader->runNumber()<<" event "<<m_eventHeader->eventNumber()<<std::endl;
+    if( debug ){
+        std::cout<<"run "<<eventHeader->runNumber()<<" event "<<eventHeader->eventNumber()<<std::endl;
     }
 
     // TODO get MdcDigi and call ML tracking model to do the inference and get tracks and hits
@@ -87,7 +87,6 @@ StatusCode MLTrackingAlg::execute()
     Hits inputHits;
 
     inference(tracks, inputHits);
-    std::cout<<__LINE__<<std::endl;
 
     return StatusCode::SUCCESS;
 }
@@ -109,18 +108,18 @@ bool MLTrackingAlg::initializeModel(){
     }
 
     /// import model and function
-    m_pModule = PyImport_ImportModule("cat_finder.cpp_infer_api");
-    if (!m_pModule) {
+    pModule = PyImport_ImportModule("cat_finder.cpp_infer_api");
+    if (!pModule) {
         PyErr_Print();
         std::cerr << "Cannot import module cat_finder.cpp_infer_api\n";
         return false;
     }
 
-    m_pFunc = PyObject_GetAttrString(m_pModule, "run_direct_inference");
-    if (!m_pFunc || !PyCallable_Check(m_pFunc)) {
+    pFunc = PyObject_GetAttrString(pModule, "run_direct_inference");
+    if (!pFunc || !PyCallable_Check(pFunc)) {
         PyErr_Print();
         std::cerr << "Cannot find function run_direct_inference\n";
-        Py_DECREF(m_pModule);
+        Py_DECREF(pModule);
         return false;
     }
     return true;
@@ -135,11 +134,11 @@ void MLTrackingAlg::inference(Tracks tracks, Hits hits)
             RecEsTimeCol::iterator itRecEsTimeCol=recEsTimeCol->begin();
             if(recEsTimeCol->end()!=itRecEsTimeCol){
                 t0=(*itRecEsTimeCol)->getTest();
-            }    
-        }    
+            }
+        }
     }
     int nDigi = 0;
-    MdcDigiVec mdcDigiVec=m_rawDataProviderSvc->getMdcDigiVec();
+    MdcDigiVec mdcDigiVec=rawDataProviderSvc->getMdcDigiVec();
     MdcDigiVec::iterator iter=mdcDigiVec.begin();
     std::vector<float> node_features;
     for(;iter!=mdcDigiVec.end();iter++ ) {
@@ -147,20 +146,20 @@ void MLTrackingAlg::inference(Tracks tracks, Hits hits)
         MdcDigi* mdcDigi=(*iter);
         unsigned layer=MdcID::layer(mdcDigi->identify());
         unsigned cell=MdcID::wire(mdcDigi->identify());
-        int slayer = m_mdcGeomSvc->Wire(layer, cell)->Lyr()->SLayer();
+        int slayer = mdcGeomSvc->Wire(layer, cell)->Lyr()->SLayer();
         int clayer = layer % 4;
-        int gid = m_mdcGeomSvc->Wire(layer,cell)->Id();
-        double T0Walk=m_mdcCalibFunSvc->getT0(layer,cell)
-        +m_mdcCalibFunSvc->getTimeWalk(layer,mdcDigi->getChargeChannel());
+        int gid = mdcGeomSvc->Wire(layer,cell)->Id();
+        double T0Walk=mdcCalibFunSvc->getT0(layer,cell)
+        +mdcCalibFunSvc->getTimeWalk(layer,mdcDigi->getChargeChannel());
         double rawDriftTime=RawDataUtil::MdcTime(mdcDigi->getTimeChannel())-t0-T0Walk;
 
-        double rawDriftDist=m_mdcCalibFunSvc->driftTimeToDist(rawDriftTime,layer,cell,0,0)/10.;//mm to cm
+        double rawDriftDist=mdcCalibFunSvc->driftTimeToDist(rawDriftTime,layer,cell,0,0)/10.;//mm to cm
         int lrCalib = 2;//lr unknown
         int adc = mdcDigi->getChargeChannel();
-        double rawDriftDistErr=0.1 * m_mdcCalibFunSvc->getSigma(layer,lrCalib,rawDriftDist*10.,0,0,0.*10.,adc); //Calib special resolution mm -> cm
+        double rawDriftDistErr=0.1 * mdcCalibFunSvc->getSigma(layer,lrCalib,rawDriftDist*10.,0,0,0.*10.,adc); //Calib special resolution mm -> cm
 
-        HepPoint3D eastP = m_mdcGeomSvc->Wire(layer,cell)->Backward()/10.;//east,to cm
-        HepPoint3D westP = m_mdcGeomSvc->Wire(layer,cell)->Forward()/10.;//west,to cm
+        HepPoint3D eastP = mdcGeomSvc->Wire(layer,cell)->Backward()/10.;//east,to cm
+        HepPoint3D westP = mdcGeomSvc->Wire(layer,cell)->Forward()/10.;//west,to cm
         TVector3 end0(eastP.x(),eastP.y(),eastP.z());
         TVector3 end1(westP.x(),westP.y(),westP.z());
         float middle_x = (end0.x()+end1.x())/2.;
@@ -199,7 +198,7 @@ void MLTrackingAlg::inference(Tracks tracks, Hits hits)
     PyTuple_SetItem(pArgs, 2, py_edges);
     PyTuple_SetItem(pArgs, 3, py_batch);
 
-    PyObject* pResult = PyObject_CallObject(m_pFunc, pArgs);
+    PyObject* pResult = PyObject_CallObject(pFunc, pArgs);
 
     if (pResult && PyArray_Check(pResult)) {
         PyArrayObject* arr = (PyArrayObject*)pResult;
@@ -227,7 +226,7 @@ void MLTrackingAlg::storeTrack(Tracks tracks, Hits hits)
     for (auto &track : tracks)
     {
 
-        if (m_debug)
+        if (debug)
         {
             std::cout << "Track " << track.recTrackId << std::endl;
         }
@@ -244,7 +243,7 @@ void MLTrackingAlg::storeTrack(Tracks tracks, Hits hits)
 
         storeHits(track.recTrackId, hits, hitRefVec);
         recMdcTrack->setVecHits(hitRefVec);
-        m_recMdcTrackCol->push_back(recMdcTrack);
+        recMdcTrackCol->push_back(recMdcTrack);
     }
 
 } // end of storeTrack
@@ -259,7 +258,7 @@ void MLTrackingAlg::storeHits(int currentTrackId, Hits hits, HitRefVec &hitRefVe
 
         // Convert Hit to RecMdcHit
         convertToRecMdcHit(hit, *recMdcHit);
-        m_recMdcHitCol->push_back(recMdcHit);
+        recMdcHitCol->push_back(recMdcHit);
         hitRefVec.push_back(SmartRef<RecMdcHit>(recMdcHit));
     }
 } // end of storeHits

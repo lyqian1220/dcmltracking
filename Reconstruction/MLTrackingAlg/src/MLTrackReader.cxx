@@ -32,10 +32,10 @@ DECLARE_COMPONENT(MLTrackReader)
 
 MLTrackReader::MLTrackReader(const std::string &name, ISvcLocator *pSvcLocator) : MLTrackingAlgBase(name, pSvcLocator)
 {
-    declareProperty("MLTrackFile", m_MLTrackFile = "results.csv");
-    declareProperty("MLHitsFile", m_MLHitsFile = "hits.csv");
-    declareProperty("evtMax", m_evtMax = 10000);
-    declareProperty("debug", m_debug = false);
+    declareProperty("mlTrackFile", mlTrackFile = "results.csv");
+    declareProperty("mlHitsFile", mlHitsFile = "hits.csv");
+    declareProperty("evtMax", evtMax = 10000);
+    declareProperty("debug", debug = false);
 }
 
 StatusCode MLTrackReader::initialize()
@@ -50,10 +50,10 @@ StatusCode MLTrackReader::initialize()
     }
 
     /// Read ML tracks
-    readTracksFromCSV(m_MLTrackFile);
+    readTracksFromCSV(mlTrackFile);
 
     /// Read ML hits
-    readHitsFromCSV(m_MLHitsFile);
+    readHitsFromCSV(mlHitsFile);
 
     return StatusCode::SUCCESS;
 }
@@ -76,7 +76,13 @@ StatusCode MLTrackReader::execute()
 {
     StatusCode sc;
     MsgStream log(msgSvc(), name());
-    log << MSG::INFO << "MLTrackReader execute() " << m_iEvent << endmsg;
+    log << MSG::INFO << "MLTrackReader execute() " << iEvent << endmsg;
+
+    if (iEvent > evtMax)
+    {
+        log << MSG::INFO << "MLTrackReader reach the max number " << iEvent << ", return successfully!" << endmsg;
+        return StatusCode::FAILURE;
+    }
 
     /// Execute MLTrackingAlgBase
     if (MLTrackingAlgBase::execute() != StatusCode::SUCCESS)
@@ -84,35 +90,35 @@ StatusCode MLTrackReader::execute()
         return StatusCode::FAILURE;
     }
 
-    long evt_label = static_cast<long>(abs(m_eventHeader->runNumber())) * 1000000LL +
-                     static_cast<long>(abs(m_eventHeader->eventNumber()));
+    long evt_label = static_cast<long>(abs(eventHeader->runNumber())) * 1000000LL +
+                     static_cast<long>(abs(eventHeader->eventNumber()));
 
     /// Get the current event from the event map read from csv files
-    m_trackMapIter = m_trackMap.find(evt_label);
-    m_hitsMapIter = m_hitsMap.find(evt_label);
+    trackMapIter = trackMap.find(evt_label);
+    hitsMapIter = hitsMap.find(evt_label);
 
-    if (m_debug)
+    if (debug)
     {
-        //std::cout << "evt_label:  " << evt_label << std::endl;
-        MdcDigiVec mdcDigiVec = m_rawDataProviderSvc->getMdcDigiVec();
+        // std::cout << "evt_label:  " << evt_label << std::endl;
+        MdcDigiVec mdcDigiVec = rawDataProviderSvc->getMdcDigiVec();
         MdcDigiVec::iterator iter = mdcDigiVec.begin();
         for (; iter != mdcDigiVec.end(); iter++)
         {
             MdcDigi *mdcDigi = (*iter);
             unsigned layer = MdcID::layer(mdcDigi->identify());
             unsigned cell = MdcID::wire(mdcDigi->identify());
-            int gid = m_mdcGeomSvc->Wire(layer, cell)->Id();
-            int slayer = m_mdcGeomSvc->Wire(layer, cell)->Lyr()->SLayer();
-            int clayer = layer % 4;
+            int gid = mdcGeomSvc->Wire(layer, cell)->Id();
+            int superLayer = mdcGeomSvc->Wire(layer, cell)->Lyr()->SLayer();
+            int localLayer = layer % 4;
             Identifier mdcId = MdcID::wire_id(layer, cell);
-            //std::cout << "mdcDigi::layer:" << layer << " cell:" << cell << " mdcId:" << mdcId.get_value() << std::endl;
+            std::cout << "mdcDigi gid:" << gid << " layer:" << layer << " cell:" << cell << " mdcId:" << mdcId.get_value() << " superLayer:" << superLayer << " localLayer:" << localLayer << std::endl;
         }
     }
 
     /// Check if the current event exists in the maps
-    if (m_trackMapIter == m_trackMap.end() || m_hitsMapIter == m_hitsMap.end())
+    if (trackMapIter == trackMap.end() || hitsMapIter == hitsMap.end())
     {
-        if (m_eventHeader->eventNumber() < m_evtMax)
+        if (iEvent < evtMax)
         {
             std::cout << "MLTrackReader execute() - Event not found in maps (evt_label="
                       << evt_label << "). Skipping..." << std::endl;
@@ -125,7 +131,7 @@ StatusCode MLTrackReader::execute()
     /// Store tracks to RecMdcTrackCol
     storeTrack();
 
-    ++m_iEvent;
+    ++iEvent;
     return StatusCode::SUCCESS;
 }
 
@@ -158,11 +164,11 @@ void MLTrackReader::readTracksFromCSV(const std::string fileName)
 
             // data: run,event,t_event,t_particle,rec_trackIndex,purity,efficiency,nHitsRecOnMcParticle,nHitsOnMcParticle,allHitsRec,track,beta_sel,momx,momy,momz,posx,posy,posz,charge
             // set Track(recTrackId, nHits, momX, momY, momZ, posX, posY, posZ, charge);
-            //int runNumber = std::stoi(row[0]);
-            //long eventNumber = static_cast<long>(std::stoi(row[2]));
-            //int runNumber = 9989;
-            //long eventNumber = static_cast<long>(std::stoi(row[1]));
-            //long evt_label = eventNumber * 1000000LL + runNumber;
+            // int runNumber = std::stoi(row[0]);
+            // long eventNumber = static_cast<long>(std::stoi(row[2]));
+            // int runNumber = 9989;
+            // long eventNumber = static_cast<long>(std::stoi(row[1]));
+            // long evt_label = eventNumber * 1000000LL + runNumber;
             long t_event = static_cast<long>(std::stoi(row[1]));
             long run = static_cast<long>(9989);
             long evt_label = run * 1000000LL + t_event;
@@ -179,7 +185,7 @@ void MLTrackReader::readTracksFromCSV(const std::string fileName)
                 std::stod(row[16]),               // posZ
                 std::stod(row[17]) > 0.5 ? 1 : -1 // charge
             };
-            m_trackMap[evt_label].push_back(track);
+            trackMap[evt_label].push_back(track);
         }
         catch (const std::exception &e)
         {
@@ -189,16 +195,16 @@ void MLTrackReader::readTracksFromCSV(const std::string fileName)
     } // end of while
 
     // initialize the iterator
-    if (m_trackMap.empty())
+    if (trackMap.empty())
     {
-        std::cerr << "Error: m_trackMap is empty!" << std::endl;
+        std::cerr << "Error: trackMap is empty!" << std::endl;
         exit(1);
     }
 
-    if (m_debug>10)
+    if (debug > 10)
     {
         std::cout << "===read tracks map===" << std::endl;
-        for (auto &outerPair : m_trackMap)
+        for (auto &outerPair : trackMap)
         {
             long eventId = outerPair.first;
             const Tracks &tracks = outerPair.second;
@@ -249,11 +255,11 @@ void MLTrackReader::readHitsFromCSV(const std::string fileName)
 
             // Data: run,event,t_event,t_particle,t_trackIndex,recTrackId,if_cond,p_beta,if_rec,p_momx,p_momy,p_momz,p_posx,p_posy,p_posz,
             // p_charge,t_gid,t_middle_x,t_middle_y,t_rawdriftDist,t_rawD    riftDistErr,t_tdc,p_ccoords_0,p_ccoords_1,p_ccoords_2
-            //int runNumber = std::stoi(row[0]);
-            //long eventNumber = static_cast<long>(std::stoi(row[2]));
-            //int runNumber = 9989;
-            //long eventNumber = static_cast<long>(std::stoi(row[1]));
-            //long evt_label = eventNumber * 1000000LL + runNumber;
+            // int runNumber = std::stoi(row[0]);
+            // long eventNumber = static_cast<long>(std::stoi(row[2]));
+            // int runNumber = 9989;
+            // long eventNumber = static_cast<long>(std::stoi(row[1]));
+            // long evt_label = eventNumber * 1000000LL + runNumber;
             long t_event = static_cast<long>(std::stoi(row[1]));
             long run = static_cast<long>(9989);
             long evt_label = run * 1000000LL + t_event;
@@ -269,7 +275,7 @@ void MLTrackReader::readHitsFromCSV(const std::string fileName)
                     std::stod(row[20]), // TDC
                     std::stod(row[13])  // posZ
                 };
-                m_hitsMap[evt_label][recTrackId].push_back(hit);
+                hitsMap[evt_label][recTrackId].push_back(hit);
             }
         }
         catch (const std::exception &e)
@@ -280,16 +286,16 @@ void MLTrackReader::readHitsFromCSV(const std::string fileName)
     } // end of while
 
     // initialize the iterator
-    if (m_hitsMap.empty())
+    if (hitsMap.empty())
     {
-        std::cerr << "Error: m_hitsMap is empty!" << std::endl;
+        std::cerr << "Error: hitsMap is empty!" << std::endl;
         exit(1);
     }
 
-    if (m_debug >10)
+    if (debug > 10)
     {
         std::cout << "===read hits map===" << std::endl;
-        for (auto &outerPair : m_hitsMap)
+        for (auto &outerPair : hitsMap)
         {
             long eventId = outerPair.first;
             const std::map<int, Hits> &innerMap = outerPair.second;
@@ -316,10 +322,10 @@ void MLTrackReader::storeTrack()
 {
 
     // Loop over the tracks in the current event
-    for (auto &track : m_trackMapIter->second)
+    for (auto &track : trackMapIter->second)
     {
 
-        if (m_debug)
+        if (debug)
         {
             std::cout << "Store track " << track.recTrackId << std::endl;
         }
@@ -333,13 +339,13 @@ void MLTrackReader::storeTrack()
         HitRefVec hitRefVec;
         storeHits(track.recTrackId, hitRefVec);
         recMdcTrack->setVecHits(hitRefVec);
-        m_recMdcTrackCol->push_back(recMdcTrack);
+        recMdcTrackCol->push_back(recMdcTrack);
 
-        if (m_debug)
+        if (debug)
         {
             std::cout << " HitsList ===" << std::endl;
-            std::cout << "hitList size:" << m_recMdcHitCol->size() << std::endl;
-            for (auto it = m_recMdcHitCol->begin(); it != m_recMdcHitCol->end(); ++it)
+            std::cout << "hitList size:" << recMdcHitCol->size() << std::endl;
+            for (auto it = recMdcHitCol->begin(); it != recMdcHitCol->end(); ++it)
             {
                 const RecMdcHit *hit = *it;
                 std::cout << "Track ID: " << hit->getTrkId() << std::endl;
@@ -348,8 +354,8 @@ void MLTrackReader::storeTrack()
                 std::cout << "driftDistRight: " << hit->getDriftDistRight() << std::endl;
             }
             std::cout << " TrackList ===" << std::endl;
-            std::cout << "trackList size:" << m_recMdcTrackCol->size() << std::endl;
-            for (auto it = m_recMdcTrackCol->begin(); it != m_recMdcTrackCol->end(); ++it)
+            std::cout << "trackList size:" << recMdcTrackCol->size() << std::endl;
+            for (auto it = recMdcTrackCol->begin(); it != recMdcTrackCol->end(); ++it)
             {
                 const auto &track = *it;
                 std::cout << "  Track ID: " << track->trackId() << std::endl;
@@ -364,8 +370,8 @@ void MLTrackReader::storeTrack()
 void MLTrackReader::storeHits(int currentTrackId, HitRefVec &hitRefVec)
 {
 
-    auto it = m_hitsMapIter->second.find(currentTrackId);
-    if (it != m_hitsMapIter->second.end())
+    auto it = hitsMapIter->second.find(currentTrackId);
+    if (it != hitsMapIter->second.end())
     {
 
         const Hits &hits = it->second;
@@ -376,7 +382,7 @@ void MLTrackReader::storeHits(int currentTrackId, HitRefVec &hitRefVec)
             // Convert Hit to RecMdcHit
             convertToRecMdcHit(hit, *recMdcHit);
 
-            m_recMdcHitCol->push_back(recMdcHit);
+            recMdcHitCol->push_back(recMdcHit);
             hitRefVec.push_back(SmartRef<RecMdcHit>(recMdcHit));
         }
     }
