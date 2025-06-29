@@ -24,21 +24,6 @@ public:
     StatusCode execute();
     StatusCode finalize();
 
-    // Structures to hold the track
-    struct Track
-    {
-        int recTrackId;
-        int nHits;
-        double momX;
-        double momY;
-        double momZ;
-        double posX;
-        double posY;
-        double posZ;
-        int charge;
-    };
-    typedef std::vector<Track> Tracks; // vector of tracks
-
     // Structures to hold the hit
     struct Hit
     {
@@ -52,6 +37,22 @@ public:
 
     typedef std::vector<Hit> Hits; // vector of hits
 
+    // Structures to hold the track
+    struct Track
+    {
+        int recTrackId;
+        int nHits;
+        double momX;
+        double momY;
+        double momZ;
+        double posX;
+        double posY;
+        double posZ;
+        int charge;
+        Hits hits;
+    };
+    typedef std::vector<Track> Tracks; // vector of tracks
+
 protected:
     IMdcGeomSvc *mdcGeomSvc;
     IRawDataProviderSvc *rawDataProviderSvc;
@@ -63,12 +64,14 @@ protected:
     RecMdcTrackCol *recMdcTrackCol;
     std::map<int, MdcDigi*> mdcDigiMap; // Map to hold MdcDigi objects by their gid
 
+    void storeTrack(const Track track);
+    void storeHits(int currentTrackId, const Hits& hits, HitRefVec &hitRefVec);
     void convertToRecMdcTrack(const Track &track, RecMdcTrack &recMdcTrack);
     void convertToRecMdcHit(const Hit &hit, RecMdcHit &recMdcHit);
+    void printRecMdcTrackCol();
 
 private:
     void createDigiMap();
     StatusCode initializeMdcGeomSvc();
     StatusCode prepareTDS();
-
 };

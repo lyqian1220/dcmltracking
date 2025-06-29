@@ -4,7 +4,7 @@
 ///   Liyan Qian <qianly@ihep.ac.cn>
 ///   Yao Zhang <zhangyao@ihep.ac.cn>
 ///   Zhaokey Zhang <zkzhang@ihep.ac.cn>
-/// Created: 4.28.2025
+/// Created: 28 Apirl 2025
 ///
 #include "MLTrackingAlgBase.h"
 #include "EventModel/EventModel.h"
@@ -291,4 +291,61 @@ void MLTrackingAlgBase::convertToRecMdcHit(const Hit &hit, RecMdcHit &recMdcHit)
     recMdcHit.setErrDriftDistRight(hit.driftDistErr);
 
     return;
+}
+
+void MLTrackingAlgBase::storeTrack(const Track track)
+{
+    if (debug)
+    {
+        std::cout << "MLTrackingAlgBase::storeTrack " << track.recTrackId << std::endl;
+    }
+
+    RecMdcTrack *recMdcTrack = new RecMdcTrack();
+    convertToRecMdcTrack(track, *recMdcTrack);
+
+    HitRefVec hitRefVec;
+    storeHits(track.recTrackId, track.hits, hitRefVec);
+    recMdcTrack->setVecHits(hitRefVec);
+    recMdcTrackCol->push_back(recMdcTrack);
+}
+
+
+void MLTrackingAlgBase::storeHits(int currentTrackId, const Hits& hits, HitRefVec &hitRefVec)
+{
+    for (const Hit &hit : hits)
+    {
+        if (hit.recTrackId != currentTrackId) continue;
+
+        RecMdcHit *recMdcHit = new RecMdcHit();
+        convertToRecMdcHit(hit, *recMdcHit);
+        recMdcHitCol->push_back(recMdcHit);
+        hitRefVec.push_back(SmartRef<RecMdcHit>(recMdcHit));
+    }
+}
+
+void MLTrackingAlgBase::printRecMdcTrackCol(){
+    std::cout << "=====RdcMdcTrackCol===" << std::endl;
+    std::cout << "nTrack:" << recMdcTrackCol->size() << std::endl;
+    for (auto it = recMdcTrackCol->begin(); it != recMdcTrackCol->end(); ++it)
+    {
+        const auto &track = *it;
+        std::cout << "  Track ID: " << track->trackId() << std::endl;
+        std::cout << "  Momentum X: " << track->px() << std::endl;
+        std::cout << "  Momentum Y: " << track->py() << std::endl;
+        std::cout << "  Momentum Z: " << track->pz() << std::endl;
+        int nhits = track->getVecHits().size();
+        std::cout << nhits << " Hits: " << std::endl;
+        for ( int i = 0; i < nhits; i++ )
+        {
+            const RecMdcHit *hit = track->getVecHits()[i];
+            Identifier id(hit->getMdcId());
+            int layer = MdcID::layer( id );
+            int wire  = MdcID::wire( id );
+            cout << "(" << layer << "," << wire << "," << hit->getStat()
+                << ",lr:" << hit->getFlagLR() << ") ";
+            std::cout << "tdc: " << hit->getTdc() << std::endl;
+            std::cout << "driftDistLeft: " << hit->getDriftDistLeft() << std::endl;
+            std::cout << "driftDistRight: " << hit->getDriftDistRight() << std::endl;
+        }
+    }
 }

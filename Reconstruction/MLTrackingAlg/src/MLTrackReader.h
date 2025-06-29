@@ -31,6 +31,5 @@ private:
     void readHitsFromCSV(const std::string filename);   // read hits from csv file
     void readTracksFromCSV(const std::string filename); // read tracks from csv file
 
-    void storeTrack();
-    void storeHits(int trackId, HitRefVec &hitRefVec);
+    void storeTracks();
 };

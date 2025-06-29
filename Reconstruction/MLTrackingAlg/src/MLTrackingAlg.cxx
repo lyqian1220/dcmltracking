@@ -1,8 +1,8 @@
 ////---------------------------------------------------------------------------//
 ////Description: Read machine learning output to do fit
 ////Author: Liyan Qian
-////        Feng Miao 
-////Created: 4.28.2025
+////        Feng Miao
+////Created: 20 June 2025
 ////Modified:
 ////Comment:
 //
@@ -83,14 +83,9 @@ StatusCode MLTrackingAlg::execute()
         std::cout<<"run "<<eventHeader->runNumber()<<" event "<<eventHeader->eventNumber()<<std::endl;
     }
 
-    // TODO get MdcDigi and call ML tracking model to do the inference and get tracks and hits
-    Tracks tracks;
-    Hits inputHits;
+    /// inference
+    inference();
 
-    inference(tracks, inputHits);
-    
-    storeTrack(tracks, inputHits);
-    
     return StatusCode::SUCCESS;
 }
 
@@ -127,224 +122,169 @@ bool MLTrackingAlg::initializeModel(){
         Py_DECREF(mlModule);
         return false;
     }
+
+    // Get model pt file path
+    modelRoot = std::getenv("MLTRACKINGMODELROOT");
+    if (nullptr == modelRoot || (0 == strlen(modelRoot))) {
+        std::cerr << "Environment variable MLTRACKINGMODELROOT not set!" << std::endl;
+        return false;
+    }
+
     return true;
 }
 
-double MLTrackingAlg::min_max_normalize(double value, double min, double max) {
+double MLTrackingAlg::normalize(double value, double min, double max) {
     if (value < min) value = min;
     if (value > max) value = max;
     return (value - min) / (max - min);
 }
 
-void MLTrackingAlg::inference(Tracks& tracks, Hits& hits)
+void MLTrackingAlg::inference()
 {
+    /// Get event start time
     double t0=0.;
     SmartDataPtr<RecEsTimeCol> recEsTimeCol(eventSvc(),"/Event/Recon/RecEsTimeCol");
     if(recEsTimeCol && !recEsTimeCol->empty()){
         t0 = (*recEsTimeCol->begin())->getTest();
     }
-    int nDigi = 0;
+
+    /// Get Mdc digi
     MdcDigiVec mdcDigiVec = rawDataProviderSvc->getMdcDigiVec();
     std::vector<double> node_features;
     std::vector<int> gids;
     std::vector<double> rawDriftDists;
     std::vector<double> rawDriftDistErrs;
+    int nDigi = 0;
     for (auto iter = mdcDigiVec.begin(); iter != mdcDigiVec.end(); ++iter) {
-    MdcDigi* mdcDigi = (*iter);
-    int layer = static_cast<int>(MdcID::layer(mdcDigi->identify()));
-    int cell = static_cast<int>(MdcID::wire(mdcDigi->identify()));
-    int superLayer = static_cast<int>(mdcGeomSvc->Wire(layer, cell)->Lyr()->SLayer());
-    int globalLayer = layer;
-    int localLayer = layer % 4;
+        MdcDigi* mdcDigi = (*iter);
+        int layer = MdcID::layer(mdcDigi->identify());
+        int cell = MdcID::wire(mdcDigi->identify());
+        int superLayer = mdcGeomSvc->Wire(layer, cell)->Lyr()->SLayer();
+        int localLayer = layer % 4;
 
-    double T0Walk = mdcCalibFunSvc->getT0(layer, cell)
-        + mdcCalibFunSvc->getTimeWalk(layer, mdcDigi->getChargeChannel());
-    double rawDriftTime = RawDataUtil::MdcTime(mdcDigi->getTimeChannel()) - t0 - T0Walk;
-    double rawDriftDist = mdcCalibFunSvc->driftTimeToDist(rawDriftTime, layer, cell, 0, 0) / 10.; // mm->cm
-    double rawDriftDistErr = mdcCalibFunSvc->getSigma(layer, cell, rawDriftDist * 10.) / 10.; // mm->cm
+        double T0Walk = mdcCalibFunSvc->getT0(layer, cell)
+            + mdcCalibFunSvc->getTimeWalk(layer, mdcDigi->getChargeChannel());
+        double rawDriftTime = RawDataUtil::MdcTime(mdcDigi->getTimeChannel()) - t0 - T0Walk;
+        double rawDriftDist = mdcCalibFunSvc->driftTimeToDist(rawDriftTime, layer, cell, 0, 0) / 10.; // mm->cm
+        double rawDriftDistErr = mdcCalibFunSvc->getSigma(layer, cell, rawDriftDist * 10.) / 10.; // mm->cm
 
-    HepPoint3D eastP = mdcGeomSvc->Wire(layer, cell)->Backward() / 10.;
-    HepPoint3D westP = mdcGeomSvc->Wire(layer, cell)->Forward() / 10.;
-    double middleX = (eastP.x() + westP.x()) / 2.;
-    double middleY = (eastP.y() + westP.y()) / 2.;
+        HepPoint3D east = mdcGeomSvc->Wire(layer, cell)->Backward() / 10.;
+        HepPoint3D west = mdcGeomSvc->Wire(layer, cell)->Forward() / 10.;
 
-    // Normalization/Scaling
-    double normMiddleX = min_max_normalize(middleX, 0, 100);
-    double normMiddleY = min_max_normalize(middleY, 0, 100);
-    double normRawDriftDist = min_max_normalize(rawDriftDist, -0.1, 1.6);
-    double normRawDriftDistErr = min_max_normalize(rawDriftDistErr, 0.005, 0.04);
-    double normSuperLayer = min_max_normalize(superLayer, 0, 11);
-    double normGlobalLayer = min_max_normalize(globalLayer, 0, 43);
-    double normLocalLayer = min_max_normalize(localLayer, 0, 4);
+        // Normalization
+        node_features.push_back(normalize( (east.x() + west.x()) / 2., 0, 100));
+        node_features.push_back(normalize( (east.y() + west.y()) / 2., 0, 100));
+        node_features.push_back(normalize(rawDriftDist, -0.1, 1.6));
+        node_features.push_back(normalize(rawDriftDistErr, 0.005, 0.04));
+        node_features.push_back(normalize(superLayer, 0, 11));
+        node_features.push_back(normalize(layer, 0, 43));
+        node_features.push_back(normalize(localLayer, 0, 4));
 
-    node_features.push_back(normMiddleX);
-    node_features.push_back(normMiddleY);
-    node_features.push_back(normRawDriftDist);
-    node_features.push_back(normRawDriftDistErr);
-    node_features.push_back(normSuperLayer);
-    node_features.push_back(normGlobalLayer);
-    node_features.push_back(normLocalLayer);
+        gids.push_back(mdcGeomSvc->Wire(layer, cell)->Id());
+        rawDriftDists.push_back(rawDriftDist);
+        rawDriftDistErrs.push_back(rawDriftDistErr);
 
-    gids.push_back(mdcGeomSvc->Wire(layer, cell)->Id());
-    rawDriftDists.push_back(rawDriftDist);
-    rawDriftDistErrs.push_back(rawDriftDistErr);
-
-    nDigi++;
-}
-
-    std::cout << "[DEBUG] nDigi = " << nDigi << std::endl;
-    if (nDigi > 0) {
-        std::cout << "[DEBUG] First hit features: ";
-        for (int i = 0; i < 7; ++i) std::cout << node_features[i] << " ";
-        std::cout << std::endl;
+        nDigi++;
     }
 
-    npy_intp feat_dims[] = {nDigi, 7};
-    PyObject* py_feat = PyArray_SimpleNewFromData(2, feat_dims, NPY_FLOAT, node_features.data());
+    if(debug){
+        std::cout << "MLTrackingAlg nDigi = " << nDigi << std::endl;
+        if (nDigi > 0) {
+            std::cout << "MLTrackingAlg first hit features: ";
+            for (int i = 0; i < 7; ++i) std::cout << node_features[i] << " ";
+            std::cout << std::endl;
+        }
+    }
 
     Py_INCREF(Py_None);
-    PyObject* py_edges = Py_None;
 
+    // Construct the numpy array of gid, driftDist, and driftDistErr
+    npy_intp features_dims[] = {nDigi, 7};
+    PyObject* features = PyArray_SimpleNewFromData(2, features_dims, NPY_FLOAT, node_features.data());
     std::vector<long> batch(nDigi, 0);
     npy_intp batch_dims[] = {nDigi};
-    PyObject* py_batch = PyArray_SimpleNewFromData(1, batch_dims, NPY_LONG, batch.data());
-    
-    // Construct the numpy array of gid, driftDist, and driftDistErr
+    PyObject* batchData = PyArray_SimpleNewFromData(1, batch_dims, NPY_LONG, batch.data());
     npy_intp dims[1] = { nDigi };
-    PyObject* py_gid = PyArray_SimpleNewFromData(1, dims, NPY_INT, gids.data());
-    PyObject* py_driftDist = PyArray_SimpleNewFromData(1, dims, NPY_FLOAT, rawDriftDists.data());
-    PyObject* py_driftDistErr = PyArray_SimpleNewFromData(1, dims, NPY_FLOAT, rawDriftDistErrs.data());
 
+    PyObject* arguments = PyTuple_New(7);
+    PyTuple_SetItem(arguments, 0, PyUnicode_FromString(modelRoot));
+    PyTuple_SetItem(arguments, 2, features);
+    PyTuple_SetItem(arguments, 2, Py_None);
+    PyTuple_SetItem(arguments, 3, batchData);
+    PyTuple_SetItem(arguments, 4, PyArray_SimpleNewFromData(1, dims, NPY_INT, gids.data()));
+    PyTuple_SetItem(arguments, 5, PyArray_SimpleNewFromData(1, dims, NPY_INT, rawDriftDists.data()));
+    PyTuple_SetItem(arguments, 6, PyArray_SimpleNewFromData(1, dims, NPY_INT, rawDriftDistErrs.data()));
 
-    PyObject* pArgs = PyTuple_New(7);
-    const char* model_root = std::getenv("MLTRACKINGMODELROOT");
-    if (!model_root) {
-        std::cerr << "Environment variable MLTRACKINGMODELROOT not set!" << std::endl;
+    PyObject* results = PyObject_CallObject(mlFunction, arguments);
+
+    if (!(results && PyArray_Check(results))) {
+        PyErr_Print();
+        std::cerr<<"ERROR: MLTrackingAlg inference failed!"<<std::endl;
+        return;
     }
-    PyTuple_SetItem(pArgs, 0, PyUnicode_FromString(model_root));
-    PyTuple_SetItem(pArgs, 1, py_feat);
-    PyTuple_SetItem(pArgs, 2, py_edges);
-    PyTuple_SetItem(pArgs, 3, py_batch);
-    PyTuple_SetItem(pArgs, 4, py_gid);
-    PyTuple_SetItem(pArgs, 5, py_driftDist);
-    PyTuple_SetItem(pArgs, 6, py_driftDistErr);
 
-    PyObject* pResult = PyObject_CallObject(mlFunction, pArgs);
+    PyArrayObject* array = (PyArrayObject*)results;
+    npy_intp nRows = PyArray_DIMS(array)[0];
+    npy_intp nCols = PyArray_DIMS(array)[1];
+    float* result = (float*)PyArray_DATA((PyArrayObject*)results);
 
-    if (pResult && PyArray_Check(pResult)) {
-        PyArrayObject* arr = (PyArrayObject*)pResult;
-        float* result = (float*)PyArray_DATA(arr);
-        npy_intp nRows = PyArray_DIMS(arr)[0];
-        npy_intp nCols = PyArray_DIMS(arr)[1];
-        std::cout << "[DEBUG] Python result shape: nRows=" << nRows << ", nCols=" << nCols << std::endl;
+    if(debug){
+        std::cout << "MLTrackingAlg result: nRows=" << nRows << ", nCols=" << nCols << std::endl;
         if (nRows > 0) {
-            std::cout << "[DEBUG] First row: ";
+            std::cout << " First row: ";
             for (int i = 0; i < nCols; ++i) std::cout << result[i] << " ";
             std::cout << std::endl;
         }
-        // Group by recTrackId
-        std::map<int, Track> track_map;
-        std::map<int, std::vector<Hit>> hit_map;
-
-        for (int i = 0; i < nRows; ++i) {
-            int idx = i * nCols;
-            int recTrackId = static_cast<int>(result[idx + 4]); 
-
-            // Hit
-            Hit hit;
-            hit.gid = static_cast<int>(result[idx + 0]);
-            hit.driftDist = result[idx + 1];
-            hit.driftDistErr = result[idx + 2];
-            hit.posZ = result[idx + 3];
-            hit.recTrackId = recTrackId;
-            hit_map[recTrackId].push_back(hit);
-
-            // Track
-            if (track_map.find(recTrackId) == track_map.end()) {
-                Track track;
-                track.recTrackId = recTrackId;
-                track.momX = result[idx + 5];
-                track.momY = result[idx + 6];
-                track.momZ = result[idx + 7];
-                track.posX = result[idx + 8];
-                track.posY = result[idx + 9];
-                track.posZ = result[idx + 10];
-                track.charge = static_cast<int>(result[idx + 11]);
-                track.nHits = 0; 
-                track_map[recTrackId] = track;
-            }
-        }
-
-        // Count the nHits of each track and generate tracks/hits
-        tracks.clear();
-        hits.clear();
-        for (auto& kv : hit_map) {
-            int recTrackId = kv.first;
-            auto& hitvec = kv.second;
-            track_map[recTrackId].nHits = hitvec.size();
-            tracks.push_back(track_map[recTrackId]);
-            hits.insert(hits.end(), hitvec.begin(), hitvec.end());
-        }
-
-        std::cout << "MLTrackingAlg::inference: Found " << tracks.size() << " tracks" << std::endl;
-        for (const auto& track : tracks) {
-            std::cout << "TrackId: " << track.recTrackId
-                      << " nHits: " << track.nHits
-                      << " mom=(" << track.momX << "," << track.momY << "," << track.momZ << ")"
-                      << " pos=(" << track.posX << "," << track.posY << "," << track.posZ << ")"
-                      << " charge: " << track.charge << std::endl;
-            for (const auto& hit : hits) {
-                if (hit.recTrackId == track.recTrackId) {
-                    std::cout << "  Hit gid: " << hit.gid
-                              << " driftDist: " << hit.driftDist
-                              << " driftDistErr: " << hit.driftDistErr
-                              << " posZ: " << hit.posZ
-                              << std::endl;
-                }
-            }
-        }
-
-
-    } else {
-        PyErr_Print();
-        std::cerr << "There is an error during inference\n";
     }
 
-    Py_XDECREF(pResult);
-    Py_XDECREF(pArgs);
-    Py_XDECREF(py_feat);
-    Py_XDECREF(py_batch);
-}
+    // Group by recTrackId
+    std::map<int, Track> trackMap;
+    std::map<int, std::vector<Hit>> hitsMap;
 
-void MLTrackingAlg::storeTrack(const Tracks tracks, const Hits hits)
-{
-    for (const auto &track : tracks)
+    for (int i = 0; i < nRows; ++i) {
+        int idx = i * nCols;
+        int recTrackId = static_cast<int>(result[idx + 4]);
+
+        // Hit
+        Hit hit;
+        hit.gid = static_cast<int>(result[idx + 0]);
+        hit.driftDist = result[idx + 1];
+        hit.driftDistErr = result[idx + 2];
+        hit.posZ = result[idx + 3];
+        hit.recTrackId = recTrackId;
+        hitsMap[recTrackId].push_back(hit);
+
+        // Track
+        if (trackMap.find(recTrackId) == trackMap.end()) {
+            Track track;
+            track.recTrackId = recTrackId;
+            track.momX = result[idx + 5];
+            track.momY = result[idx + 6];
+            track.momZ = result[idx + 7];
+            track.posX = result[idx + 8];
+            track.posY = result[idx + 9];
+            track.posZ = result[idx + 10];
+            track.charge = static_cast<int>(result[idx + 11])  > 0 ? 1:-1;//FIXME
+            track.nHits = 0;
+            trackMap[recTrackId] = track;
+        }
+    }
+
+    // Put hits into it's track
+    for (auto& pair : trackMap)
     {
-        if (debug)
+        auto track = pair.second;
+        auto it = hitsMap.find(track.recTrackId);
+        if (it != hitsMap.end())
         {
-            std::cout << "Track " << track.recTrackId << std::endl;
+            track.hits = it->second;
         }
-
-        RecMdcTrack *recMdcTrack = new RecMdcTrack();
-        convertToRecMdcTrack(track, *recMdcTrack);
-
-        HitRefVec hitRefVec;
-        storeHits(track.recTrackId, hits, hitRefVec);
-        recMdcTrack->setVecHits(hitRefVec);
-        recMdcTrackCol->push_back(recMdcTrack);
+        track.nHits = track.hits.size();
+        storeTrack(track);// store to RecMdcTrackCol and RecMdcHitCol
     }
-}
 
-void MLTrackingAlg::storeHits(int currentTrackId, const Hits& hits, HitRefVec &hitRefVec)
-{
-    for (const Hit &hit : hits)
-    {
-        if (hit.recTrackId != currentTrackId) continue;
-
-        RecMdcHit *recMdcHit = new RecMdcHit();
-        convertToRecMdcHit(hit, *recMdcHit);
-        recMdcHitCol->push_back(recMdcHit);
-        hitRefVec.push_back(SmartRef<RecMdcHit>(recMdcHit));
-    }
-}
- // end of storeHits
+    Py_XDECREF(results);
+    Py_XDECREF(arguments);
+    Py_XDECREF(features);
+    Py_XDECREF(batchData);
+}// end of inference
