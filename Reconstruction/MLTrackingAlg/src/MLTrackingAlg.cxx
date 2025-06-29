@@ -98,8 +98,11 @@ bool MLTrackingAlg::initializeModel(){
     PyRun_SimpleString("import sys");
     PyRun_SimpleString("site_packages = os.environ.get('MLTRACKINGENVROOT', '') + '/lib/python3.11/site-packages'");
     PyRun_SimpleString("sys.path = [site_packages] + sys.path");
-    PyRun_SimpleString("sys.path.insert(0, os.environ.get('MLTRACKINGPYDIR', ''))");
+    PyRun_SimpleString("sys.path.insert(0, os.environ.get('MLTRACKINGALGROOT','') +'/src')");
     PyRun_SimpleString("sys.path.insert(0, os.environ.get('CATFINDERDIR', ''))");
+    if(debug){
+        std::cout<<"PyRun_SimpleString"<<std::endl;
+    }
     import_array();
     if (PyErr_Occurred()) {
         PyErr_Print();
@@ -197,6 +200,8 @@ void MLTrackingAlg::inference()
     }
 
     Py_INCREF(Py_None);
+    PyObject* edges = Py_None;
+
 
     // Construct the numpy array of gid, driftDist, and driftDistErr
     npy_intp features_dims[] = {nDigi, 7};
@@ -208,8 +213,8 @@ void MLTrackingAlg::inference()
 
     PyObject* arguments = PyTuple_New(7);
     PyTuple_SetItem(arguments, 0, PyUnicode_FromString(modelRoot));
-    PyTuple_SetItem(arguments, 2, features);
-    PyTuple_SetItem(arguments, 2, Py_None);
+    PyTuple_SetItem(arguments, 1, features);
+    PyTuple_SetItem(arguments, 2, edges);
     PyTuple_SetItem(arguments, 3, batchData);
     PyTuple_SetItem(arguments, 4, PyArray_SimpleNewFromData(1, dims, NPY_INT, gids.data()));
     PyTuple_SetItem(arguments, 5, PyArray_SimpleNewFromData(1, dims, NPY_INT, rawDriftDists.data()));
@@ -267,6 +272,12 @@ void MLTrackingAlg::inference()
             track.charge = static_cast<int>(result[idx + 11])  > 0 ? 1:-1;//FIXME
             track.nHits = 0;
             trackMap[recTrackId] = track;
+            if(debug){
+                std::cout<<" track "<<track.recTrackId<<" "<<track.momX<<" "<<track.momY<<" "<<track.momZ<<std::endl;
+            }
+        }
+        if(debug){
+            std::cout<<" hit "<<hit.gid<<" "<<hit.driftDist<<" "<<hit.driftDistErr<<" "<<hit.posZ<<" "<<hit.recTrackId<<std::endl;
         }
     }
 
