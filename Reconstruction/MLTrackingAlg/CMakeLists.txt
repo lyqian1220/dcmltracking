@@ -27,7 +27,8 @@ boss_add_module(MLTrackingAlg
         MdcRecEvent
         RawEvent
         RawDataProviderSvcLib
+        RawEvent
         ReconEvent
-        VertexFit
+	VertexFit
         ${Python_LIBRARIES}
 )
