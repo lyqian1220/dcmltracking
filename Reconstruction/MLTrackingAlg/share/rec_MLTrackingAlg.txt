@@ -1,0 +1,29 @@
+#include "$ROOTIOROOT/share/jobOptions_ReadRoot.txt"
+#include "$OFFLINEEVENTLOOPMGRROOT/share/OfflineEventLoopMgr_Option.txt"
+#include "$DETVERSVCROOT/share/joboptions_DetVerSvc.txt"
+#include "$CALIBSVCROOT/share/job-CalibData.txt"
+#include "$MAGNETICFIELDROOT/share/MagneticField.txt"
+#include "$T0DUMMYROOT/share/job_T0Dummy.txt"
+// PAT+TSF+HOUGH method for MDC reconstruction
+//#include "$MDCHOUGHFINDERROOT/share/jobOptions_MdcPatTsfHoughRec.txt"
+#include "$MLTRACKINGALGROOT/share/jobOptions_MLTrackingAlg.txt"
+
+#include "$TRKRECOROOT/share/jobOptions_MdcRungeKutta.txt"
+#include "$KALFITALGROOT/share/job_kalfit_numf_data.txt"
+#include "$MDCDEDXALGROOT/share/job_dedx_all.txt"
+#include "$TRKEXTALGROOT/share/TrkExtAlgOption.txt"
+#include "$TOFRECROOT/share/jobOptions_TofRec.txt"
+#include "$TOFENERGYRECROOT/share/TofEnergyRecOptions_MC.txt"
+#include "$EMCRECROOT/share/EmcRecOptions.txt"
+#include "$MUCRECALGROOT/share/jobOptions_MucRec.txt"
+#include "$EVENTASSEMBLYROOT/share/EventAssembly.txt"
+#include "$PRIMARYVERTEXALGROOT/share/jobOptions_kalman.txt"
+#include "$VEEVERTEXALGROOT/share/jobOptions_veeVertex.txt"
+#include "$HLTMAKERALGROOT/share/jobOptions_HltMakerAlg.txt"
+#include "$ROOTIOROOT/share/jobOptions_Rec2Root.txt"
+#include "$CALIBSVCROOT/share/calibConfig_rec_mc.txt"
+
+EventCnvSvc.digiRootInputFile ={ "input.rtraw"};
+EventCnvSvc.digiRootOutputFile ="output.rec";
+MessageSvc.OutputLevel = 5;
+ApplicationMgr.EvtMax = -1;
