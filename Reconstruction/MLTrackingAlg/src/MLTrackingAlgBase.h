@@ -58,7 +58,7 @@ protected:
     IRawDataProviderSvc *rawDataProviderSvc;
     IMdcCalibFunSvc *mdcCalibFunSvc;
     Event::EventHeader *eventHeader;
-    int debug{false};
+    int debug{0};
     bool isMdcGeomSvcNotInit{true}; // Flag to check if MdcGeomSvc is initialized
     RecMdcHitCol *recMdcHitCol;
     RecMdcTrackCol *recMdcTrackCol;

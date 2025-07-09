@@ -298,7 +298,7 @@ StatusCode GenfitAlg::execute()
         }
         else
         {
-            genfitTrack->AddMdcHit(*(*it_recMdcTrack), m_useRecLRAmbig);
+            genfitTrack->AddMdcHit(*it_recMdcTrack, m_useRecLRAmbig);
         }
 
         /// Loop over 5 particle hypothesis: e,mu,pi,K,p

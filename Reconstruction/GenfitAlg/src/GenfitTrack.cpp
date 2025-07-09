@@ -571,76 +571,57 @@ bool GenfitTrack::AddTrackRep(int PidType, int charge)
     return true;
 } // end of AddTrackRepOfPidType
 
-/// Add a RecMdcHit to track, return false if corner hit skipped
-bool GenfitTrack::AddMdcHit(const RecMdcTrack &recMdcTrack, bool useRecLRAmbig)
+/// Add a RecMdcHit to track
+bool GenfitTrack::AddMdcHit(const RecMdcTrack *recMdcTrack, bool useRecLRAmbig)
 {
 
-    HitRefVec hitList = recMdcTrack.getVecHits();
-    GenfitMsg::Get() << MSG::DEBUG << fName << " AddMdcHitOnTrack nHit=" << hitList.size() << endmsg;
+    HitRefVec hits = recMdcTrack->getVecHits();
 
-    std::sort(hitList.begin(), hitList.end(), sortMdcHit);
-
-    HitRefVec::iterator recHit_iter = hitList.begin();
-    for (; recHit_iter != hitList.end(); recHit_iter++)
+    std::sort(hits.begin(), hits.end(), sortMdcHit);
+    int nHits = hits.size();
+    for ( int i = 0; i < nHits; ++i )
     {
-        RecMdcHit recHit = **recHit_iter;
-        // // skip corner hits
-        // int layer = MdcID::layer((*recHit_iter)->getMdcId());
-        // if (layer == 7)
-        //     continue;
-        // double driftDist = (*recHit_iter)->getDriftDistLeft() * unit::cm;
-        // if ((m_mdcCornerCuts > 0) && ((driftDist > m_mdcCornerCuts * 0.8 && layer >= 8) || (driftDist > m_mdcCornerCuts * 0.6 && layer < 8)))
-        // {
-        //     log << MSG::DEBUG << "Skip recMdcHit(" << layer
-        //         << "," << MdcID::wire((*recHit_iter)->getMdcId())
-        //         << ") by dt " << (*recHit_iter)->getDriftT()
-        //         << ">" << m_mdcCornerCuts << " or dd " << driftDist
-        //         << " > 0.7" << endmsg;
-        //     continue;
-        // }
-        // // FIXME skip wrong hits
-        // if (fabs((*recHit_iter)->getDriftDistLeft()) > 999 ||
-        //     fabs((*recHit_iter)->getDriftDistRight()) > 999)
-        // {
-        //     log << MSG::DEBUG << "Skip error drift dist "
-        //         << (*recHit_iter)->getDriftDistRight() << endmsg;
-        //     continue;
-        // }
-        /// Add a 7d wire measurement: Wire forWard(x,y,z),backWard(x,y,z)
-        /// and the drift distance
-
-        // Get wire endplate positions
+        RecMdcHit* recHit = hits[i];
+    std::cout<<__LINE__<<std::endl;
         const MdcGeoWire *wire = GetMdcGeomSvc()->Wire(
-            MdcID::layer(recHit.getMdcId()), MdcID::wire(recHit.getMdcId()));
+            MdcID::layer(recHit->getMdcId()), MdcID::wire(recHit->getMdcId()));
+    std::cout<<__LINE__<<std::endl;
         HepPoint3D backWard = wire->Backward() * unit::mm;
+    std::cout<<__LINE__<<std::endl;
         HepPoint3D forWard = wire->Forward() * unit::mm;
+    std::cout<<__LINE__<<std::endl;
 
         double driftDistance = 1e9;
-        if (0 == recHit.getFlagLR())
+        if (0 == recHit->getFlagLR())
         {
-            driftDistance = fabs(recHit.getDriftDistLeft() * unit::cm); // cm
+            driftDistance = fabs(recHit->getDriftDistLeft() * unit::cm); // cm
+    std::cout<<__LINE__<<std::endl;
         }
         else
         {
-            driftDistance = fabs(recHit.getDriftDistRight() * unit::cm); // cm
+            driftDistance = fabs(recHit->getDriftDistRight() * unit::cm); // cm
+    std::cout<<__LINE__<<std::endl;
         }
         double driftDistanceError = GetMdcCalibFunSvc()->getSigma(
-                                        MdcID::layer(recHit.getMdcId()), recHit.getFlagLR(),
-                                        fabs(recHit.getDriftDistLeft() * unit::mm)) *
+                                        MdcID::layer(recHit->getMdcId()), recHit->getFlagLR(),
+                                        fabs(recHit->getDriftDistLeft() * unit::mm)) *
                                     unit::mm; // yzhang FIXME
+    std::cout<<__LINE__<<std::endl;
 
         int lrAmbig = 0;
         if (useRecLRAmbig)
-            recHit.getFlagLR() == 0 ? lrAmbig = -1 : lrAmbig = 1;
+            recHit->getFlagLR() == 0 ? lrAmbig = -1 : lrAmbig = 1;
+    std::cout<<__LINE__<<std::endl;
 
-        //GenfitMsg::Get() << MSG::DEBUG << "AddMdcWireMeasurement " << recHit.getId() << "("
-        //                 << MdcID::layer(recHit.getMdcId()) << "," << MdcID::wire(recHit.getMdcId())
+        //GenfitMsg::Get() << MSG::DEBUG << "AddMdcWireMeasurement " << recHit->getId() << "("
+        //                 << MdcID::layer(recHit->getMdcId()) << "," << MdcID::wire(recHit->getMdcId())
         //                 << ") forward(" << forWard.x() << "," << forWard.y() << "," << forWard.z()
         //                 << ") backward(" << backWard.x() << "," << backWard.y() << "," << backWard.z()
         //                 << "),drift distance=" << driftDistance << "cm err " << driftDistanceError << " lr "
-        //                 << lrAmbig << " rec lr " << recHit.getFlagLR() << " fltLen " << recHit.getFltLen() << endmsg;
-        int gid = m_mdcGeomSvc->Wire(MdcID::layer(recHit.getMdcId()),MdcID::wire(recHit.getMdcId()))->Id();
+        //                 << lrAmbig << " rec lr " << recHit->getFlagLR() << " fltLen " << recHit->getFltLen() << endmsg;
+        int gid = m_mdcGeomSvc->Wire(MdcID::layer(recHit->getMdcId()),MdcID::wire(recHit->getMdcId()))->Id();
 
+    std::cout<<__LINE__<<std::endl;
         /**
          * select how to resolve the left/right ambiguity:
          * -1: negative (left) side on vector (wire direction) x (track direction)
@@ -652,12 +633,13 @@ bool GenfitTrack::AddMdcHit(const RecMdcTrack &recMdcTrack, bool useRecLRAmbig)
         AddWireMeasurement(driftDistance, driftDistanceError,
                            TVector3(forWard.x(), forWard.y(), forWard.z()),
                            TVector3(backWard.x(), backWard.y(), backWard.z()),
-                           //lrAmbig, recHit.getMdcId().get_value(), recHit.getId());
-                           lrAmbig, gid, recHit.getId());
+                           lrAmbig, gid, recHit->getId());
+    std::cout<<__LINE__<<std::endl;
     } // end loop over rec Mdc hit
+    std::cout<<__LINE__<<std::endl;
 
     return true;
-} // end of AddMdcHitOnTrack
+} // end of AddMdcHit
 
 bool GenfitTrack::AddMdcTruthHit(const MdcMcHitCol &mdcMcHitCol, bool useRecLRAmbig)
 {
@@ -950,7 +932,7 @@ IMdcCalibFunSvc *GenfitTrack::GetMdcCalibFunSvc() const
 {
     if (nullptr == m_mdcCalibFunSvc)
     {
-         Gaudi::svcLocator()->service("MdcCalibFunSvc", m_mdcCalibFunSvc);
+        Gaudi::svcLocator()->service("MdcCalibFunSvc", m_mdcCalibFunSvc);
         if (nullptr == m_mdcCalibFunSvc)
         {
             GenfitMsg::Get() << MSG::FATAL
@@ -964,7 +946,7 @@ IMdcGeomSvc *GenfitTrack::GetMdcGeomSvc() const
 {
     if (nullptr == m_mdcGeomSvc)
     {
-         Gaudi::svcLocator()->service("MdcGeomSvc", m_mdcGeomSvc);
+        Gaudi::svcLocator()->service("MdcGeomSvc", m_mdcGeomSvc);
         // Initialize MdcGeomSvc
         if (nullptr == m_mdcGeomSvc)
         {
