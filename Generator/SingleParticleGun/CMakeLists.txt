@@ -1,0 +1,11 @@
+boss_add_module(SingleParticleGun
+    SOURCES
+        src/SingleParticleGun.cxx
+    LINK
+        Gaudi::GaudiKernel
+        EventModel
+        GeneratorObject
+        GeneratorModule
+        BesRndmGenSvcLib
+        HepMC::HepMC
+)

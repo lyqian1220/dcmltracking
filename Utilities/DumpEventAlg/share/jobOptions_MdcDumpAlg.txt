@@ -1,0 +1,8 @@
+#include "$RAWDATAPROVIDERSVCROOT/share/jobOptions_RawDataProviderSvc.txt"
+#include "$MDCCALIBFUNSVCROOT/share/job_MdcCalibFunSvc.txt"
+#include "$MDCUTILITYSVCROOT/share/jobOptions_MdcUtilitySvc.txt"
+
+ApplicationMgr.DLLs += {"DumpEventAlg","MdcGeomSvc"};
+ApplicationMgr.TopAlg += {"MdcDumpAlg"};
+ApplicationMgr.ExtSvc += {"MdcGeomSvc"};
+

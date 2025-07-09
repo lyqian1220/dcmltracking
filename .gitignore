@@ -29,3 +29,55 @@ RootEventDataDict*
 
 #vim swap file
 .swp
+
+# CMake build files
+*/build/
+*/CMakeFiles/
+*/CMakeCache.txt
+*/cmake_install.cmake
+*/Makefile
+
+# VSCode configuration files
+/.vscode/
+
+# Compiled object files
+*.o
+*.obj
+*.lo
+*.la
+*.al
+
+# Executable files
+*.exe
+*.out
+*.app
+*.dll
+*.so
+*.dylib
+
+# Logs and temporary files
+*.log
+*.tmp
+*.temp
+*.swp
+*.swo
+*.bak
+*.old
+
+# Generated data files
+*/data/*.csv
+*/data/*.dat
+*/data/*.rtraw
+/script/*.rec
+/script/*.root
+
+
+# Shell script artifacts
+*.sh~
+
+# Ignore Python cache if Python scripts are added
+__pycache__/
+*.py[cod]
+
+# Ignore environment configuration
+.env

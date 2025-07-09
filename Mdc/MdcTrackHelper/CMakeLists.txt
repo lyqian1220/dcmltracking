@@ -1,0 +1,21 @@
+boss_add_library(MdcTrackHelper
+    SOURCES
+        src/MdcTrackUtil.cxx
+        src/MdcTrackHelper.cxx
+    LINK
+        MdcGeomSvcLib
+        MdcCalibFunSvcLib
+        MagneticFieldSvcLib
+        CLHEP::CLHEP
+        Gaudi::GaudiKernel
+        HepPDT::heppdt
+        McTruth
+        MdcRawEvent
+        MdcRecEvent
+        MdcUtilitySvcLib
+        EventModel
+        TrackUtil
+        RawEvent
+        Identifier
+        CalibData
+)

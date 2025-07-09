@@ -1,0 +1,9 @@
+2022-07-13 Fang Wenxing <fangwx@ihep.ac.cn>
+    * Using DedxSimSvc to get dedx sim data, support simulate multi runs 
+
+2021-05-07 Zhang Yao <zhangyao@ihep.ac.cn>
+    * Update Print in BesMdcHit, set more truthHit information in BesMdcSD
+    * (but not saved in BesMcTruthWriter)
+
+2021-04-26 Zhang Yao <zhangyao@ihep.ac.cn>
+    * Record more information in BesMdcHit and BesMdcSD and update BesMdcDigitizer

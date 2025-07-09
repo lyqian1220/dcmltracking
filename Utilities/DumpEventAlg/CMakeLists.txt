@@ -1,0 +1,21 @@
+boss_add_module(DumpEventAlg
+    SOURCES
+        src/MdcDumpAlg.cxx
+    LINK
+        Gaudi::GaudiKernel
+        HltEvent
+        Identifier
+        MagneticFieldSvcLib
+        MdcCalibFunSvcLib
+        MdcGeomSvcLib
+        MdcRawEvent
+        MdcRecEvent
+        MdcTrackHelper
+        McTruth
+        RawDataProviderSvcLib
+        RawEvent
+        TrackUtil
+        VertexDbSvcLib
+        VertexFit
+        G4Geo
+)
