@@ -24,16 +24,18 @@ public:
     StatusCode finalize();
 
 private:
+    StatusCode initializeMdcGeomSvc();
     bool openCsvFile();
 
     // Services
     MdcTrackUtil *m_mdcTrackUtil;
-    IMdcGeomSvc *m_mdcGeomSvc;
+    IMdcGeomSvc *mdcGeomSvc;
     IMdcCalibFunSvc *m_mdcCalibFunSvc;
     IRawDataProviderSvc *m_rawDataProviderSvc;
     IPartPropSvc *m_partPropSvc;
     HepPDT::ParticleDataTable *m_particleDataTable;
 
+    bool isMdcGeomSvcNotInit{true}; // Flag to check if MdcGeomSvc is initialized
     std::string m_csvFileName; // output file name
     std::ofstream m_csvFile;   // output file stream
     int m_iEvent{0};           // current event sequence number

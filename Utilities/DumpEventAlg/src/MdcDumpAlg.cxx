@@ -34,6 +34,7 @@ typedef HepGeom::Point3D<double> HepPoint3D;
 #include <sstream>
 #include <map>
 
+DECLARE_COMPONENT(MdcDumpAlg)
 MdcDumpAlg::MdcDumpAlg(const std::string &name, ISvcLocator *pSvcLocator) : Algorithm(name, pSvcLocator)
 {
     declareProperty("debug", m_debug = false);
@@ -41,9 +42,13 @@ MdcDumpAlg::MdcDumpAlg(const std::string &name, ISvcLocator *pSvcLocator) : Algo
     declareProperty("maxBatchSize", m_maxBatchSize = 50000);
 }
 
-bool compareDigiId(MdcDigi *digi1, MdcDigi *digi2)
+bool compareDigiId(MdcDigi *digi1, MdcDigi *digi2, IMdcGeomSvc* mdcGeomSvc)
 {
-    return digi1->identify().get_value() < digi2->identify().get_value();
+    int gid1 = mdcGeomSvc->Wire(MdcID::layer(digi1->identify()), MdcID::wire(digi1->identify()))->Id();
+    int gid2 = mdcGeomSvc->Wire(MdcID::layer(digi2->identify()), MdcID::wire(digi2->identify()))->Id();
+    return gid1 < gid2;
+    //std::cout<<" digi1 "<<digi1->identify().get_value()<<" digi2 "<<digi2->identify().get_value()<<std::endl;
+    //return digi1->identify().get_value() < digi2->identify().get_value();
 }
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *
@@ -71,20 +76,12 @@ StatusCode MdcDumpAlg::initialize()
         return StatusCode::FAILURE;
     }
 
-    /// Get MdcGeomSvc
-    sc = service("MdcGeomSvc", m_mdcGeomSvc);
-    if (sc.isFailure())
-    {
-        log << MSG::FATAL << "Could not load MdcGeomSvc!" << endmsg;
-        return StatusCode::FAILURE;
-    }
-
     /// Get PartPropSvc
     sc = service("PartPropSvc", m_partPropSvc);
     if (sc.isFailure())
     {
         log << MSG::ERROR << " Could not initialize PartPropSvc" << endmsg;
-        return sc;
+        return StatusCode::FAILURE;
     }
     m_particleDataTable = m_partPropSvc->PDT();
 
@@ -96,6 +93,12 @@ StatusCode MdcDumpAlg::execute()
 {
     MsgStream log(msgSvc(), name());
     log << MSG::INFO << "in execute()" << endmsg;
+
+    /// Initialize MdcGeomSvc if not already done
+    if (isMdcGeomSvcNotInit && initializeMdcGeomSvc() != StatusCode::SUCCESS)
+    {
+        return StatusCode::FAILURE;
+    }
 
     /// Open output file
     if ((0 == (m_iEvent % m_maxBatchSize)) && (!openCsvFile()))
@@ -167,7 +170,7 @@ StatusCode MdcDumpAlg::execute()
     MdcMcHitCol::iterator iterMcHit = mdcMcHitCol->begin();
     for (; iterMcHit != mdcMcHitCol->end(); iterMcHit++)
     {
-        int gid = m_mdcGeomSvc->Wire(MdcID::layer((*iterMcHit)->identify()), MdcID::wire((*iterMcHit)->identify()))->Id();
+        int gid = mdcGeomSvc->Wire(MdcID::layer((*iterMcHit)->identify()), MdcID::wire((*iterMcHit)->identify()))->Id();
         if (mdcMcHitMap[gid] == nullptr || ((*iterMcHit)->getDriftDistance() < mdcMcHitMap[gid]->getDriftDistance()))
         {
             mdcMcHitMap[gid] = (*iterMcHit);
@@ -180,6 +183,7 @@ StatusCode MdcDumpAlg::execute()
 
     /// Get MdcDigiCol
     MdcDigiVec mdcDigiVec = m_rawDataProviderSvc->getMdcDigiVec();
+    std::sort(mdcDigiVec.begin(), mdcDigiVec.end(), std::bind(compareDigiId, std::placeholders::_1, std::placeholders::_2, mdcGeomSvc));
     MdcDigiVec::iterator iter = mdcDigiVec.begin();
     for (; iter != mdcDigiVec.end(); iter++)
     {
@@ -192,9 +196,9 @@ StatusCode MdcDumpAlg::execute()
         }
         unsigned layer = MdcID::layer(mdcDigi->identify());
         unsigned wire = MdcID::wire(mdcDigi->identify());
-        int gid = m_mdcGeomSvc->Wire(layer, wire)->Id();
-        int sLayer = m_mdcGeomSvc->SuperLayer(gid)->Id();
-        int localLayer = layer % 4;
+        int gid = mdcGeomSvc->Wire(layer, wire)->Id();
+        int sLayer = (int) layer/4;
+        int localLayer = (int) layer % 4;
         double T0Walk = m_mdcCalibFunSvc->getT0(layer, wire) + m_mdcCalibFunSvc->getTimeWalk(layer, mdcDigi->getChargeChannel());
         double rawDriftTime = RawDataUtil::MdcTime(mdcDigi->getTimeChannel()) - t0 - T0Walk;
         double rawDriftDist = m_mdcCalibFunSvc->driftTimeToDist(rawDriftTime, layer, wire, 0, 0) / 10.; // mm to cm
@@ -206,8 +210,8 @@ StatusCode MdcDumpAlg::execute()
         {
             turnId = turnIdMap[gid];
         }
-        HepPoint3D eastP = m_mdcGeomSvc->Wire(layer, wire)->Backward() / 10.; // east,to cm
-        HepPoint3D westP = m_mdcGeomSvc->Wire(layer, wire)->Forward() / 10.;  // west,to cm
+        HepPoint3D eastP = mdcGeomSvc->Wire(layer, wire)->Backward() / 10.; // east,to cm
+        HepPoint3D westP = mdcGeomSvc->Wire(layer, wire)->Forward() / 10.;  // west,to cm
         double middleX = (eastP.x() + westP.x()) / 2.0;
         double middleY = (eastP.y() + westP.y()) / 2.0;
 
@@ -224,7 +228,12 @@ StatusCode MdcDumpAlg::execute()
         {
             const MdcMcHit *mcHit = mdcMcHitMap[gid];
             PID = mcHit->getCurrentTrackPID();
-            charge = m_particleDataTable->particle(PID)->charge(); // get charge from particle data table
+            const HepPDT::ParticleData* particle = m_particleDataTable->particle(fabs(PID));
+            if (particle) {
+                charge = particle->charge() * fabs(PID)/PID;
+            }else{
+                std::cout << "particle of PID " << PID << " is not found" << std::endl;
+            }
             posX = mcHit->getPositionX() / 10.; // cm
             posY = mcHit->getPositionY() / 10.;
             posZ = mcHit->getPositionZ() / 10.;
@@ -331,3 +340,18 @@ StatusCode MdcDumpAlg::finalize()
 
     return StatusCode::SUCCESS;
 }
+
+StatusCode MdcDumpAlg::initializeMdcGeomSvc()
+{
+    MsgStream log(msgSvc(), name());
+    /// Get MdcGeomSvc
+    StatusCode sc = service("MdcGeomSvc", mdcGeomSvc, true);
+    if (sc.isFailure())
+    {
+        log << MSG::FATAL << "Could not load MdcGeomSvc!" << endmsg;
+        return StatusCode::FAILURE;
+    }
+    isMdcGeomSvcNotInit = false; // Set the flag to false after initialization
+    return StatusCode::SUCCESS;
+}
+
