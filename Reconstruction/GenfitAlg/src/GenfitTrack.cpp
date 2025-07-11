@@ -582,36 +582,28 @@ bool GenfitTrack::AddMdcHit(const RecMdcTrack *recMdcTrack, bool useRecLRAmbig)
     for ( int i = 0; i < nHits; ++i )
     {
         RecMdcHit* recHit = hits[i];
-    std::cout<<__LINE__<<std::endl;
         const MdcGeoWire *wire = GetMdcGeomSvc()->Wire(
             MdcID::layer(recHit->getMdcId()), MdcID::wire(recHit->getMdcId()));
-    std::cout<<__LINE__<<std::endl;
         HepPoint3D backWard = wire->Backward() * unit::mm;
-    std::cout<<__LINE__<<std::endl;
         HepPoint3D forWard = wire->Forward() * unit::mm;
-    std::cout<<__LINE__<<std::endl;
 
         double driftDistance = 1e9;
         if (0 == recHit->getFlagLR())
         {
             driftDistance = fabs(recHit->getDriftDistLeft() * unit::cm); // cm
-    std::cout<<__LINE__<<std::endl;
         }
         else
         {
             driftDistance = fabs(recHit->getDriftDistRight() * unit::cm); // cm
-    std::cout<<__LINE__<<std::endl;
         }
         double driftDistanceError = GetMdcCalibFunSvc()->getSigma(
                                         MdcID::layer(recHit->getMdcId()), recHit->getFlagLR(),
                                         fabs(recHit->getDriftDistLeft() * unit::mm)) *
                                     unit::mm; // yzhang FIXME
-    std::cout<<__LINE__<<std::endl;
 
         int lrAmbig = 0;
         if (useRecLRAmbig)
             recHit->getFlagLR() == 0 ? lrAmbig = -1 : lrAmbig = 1;
-    std::cout<<__LINE__<<std::endl;
 
         //GenfitMsg::Get() << MSG::DEBUG << "AddMdcWireMeasurement " << recHit->getId() << "("
         //                 << MdcID::layer(recHit->getMdcId()) << "," << MdcID::wire(recHit->getMdcId())
@@ -619,9 +611,8 @@ bool GenfitTrack::AddMdcHit(const RecMdcTrack *recMdcTrack, bool useRecLRAmbig)
         //                 << ") backward(" << backWard.x() << "," << backWard.y() << "," << backWard.z()
         //                 << "),drift distance=" << driftDistance << "cm err " << driftDistanceError << " lr "
         //                 << lrAmbig << " rec lr " << recHit->getFlagLR() << " fltLen " << recHit->getFltLen() << endmsg;
-        int gid = m_mdcGeomSvc->Wire(MdcID::layer(recHit->getMdcId()),MdcID::wire(recHit->getMdcId()))->Id();
+        int gid = mdcGeomSvc->Wire(MdcID::layer(recHit->getMdcId()),MdcID::wire(recHit->getMdcId()))->Id();
 
-    std::cout<<__LINE__<<std::endl;
         /**
          * select how to resolve the left/right ambiguity:
          * -1: negative (left) side on vector (wire direction) x (track direction)
@@ -634,9 +625,7 @@ bool GenfitTrack::AddMdcHit(const RecMdcTrack *recMdcTrack, bool useRecLRAmbig)
                            TVector3(forWard.x(), forWard.y(), forWard.z()),
                            TVector3(backWard.x(), backWard.y(), backWard.z()),
                            lrAmbig, gid, recHit->getId());
-    std::cout<<__LINE__<<std::endl;
     } // end loop over rec Mdc hit
-    std::cout<<__LINE__<<std::endl;
 
     return true;
 } // end of AddMdcHit
@@ -928,33 +917,33 @@ bool GenfitTrack::StoreMdcTrack(int PidType, const RecMdcTrack &recMdcTrack, Rec
     return true;
 }
 
-IMdcCalibFunSvc *GenfitTrack::GetMdcCalibFunSvc() const
+IMdcCalibFunSvc *GenfitTrack::GetMdcCalibFunSvc()
 {
-    if (nullptr == m_mdcCalibFunSvc)
+    if (nullptr == mdcCalibFunSvc)
     {
-        Gaudi::svcLocator()->service("MdcCalibFunSvc", m_mdcCalibFunSvc);
-        if (nullptr == m_mdcCalibFunSvc)
+        StatusCode sc = Gaudi::svcLocator()->service("MdcCalibFunSvc", mdcCalibFunSvc);
+        if (nullptr == mdcCalibFunSvc)
         {
             GenfitMsg::Get() << MSG::FATAL
                              << "Could not load MdcCalibFunSvc in GenfitTrack!" << endmsg;
         }
     }
-    return m_mdcCalibFunSvc;
+    return mdcCalibFunSvc;
 }
 
-IMdcGeomSvc *GenfitTrack::GetMdcGeomSvc() const
+IMdcGeomSvc *GenfitTrack::GetMdcGeomSvc()
 {
-    if (nullptr == m_mdcGeomSvc)
+    if (nullptr == mdcGeomSvc)
     {
-        Gaudi::svcLocator()->service("MdcGeomSvc", m_mdcGeomSvc);
+        StatusCode sc = Gaudi::svcLocator()->service("MdcGeomSvc", mdcGeomSvc);
         // Initialize MdcGeomSvc
-        if (nullptr == m_mdcGeomSvc)
+        if (nullptr == mdcGeomSvc)
         {
             GenfitMsg::Get() << MSG::FATAL
                              << "Could not load MdcGeomSvc in GenfitTrack!" << endmsg;
         }
     }
-    return m_mdcGeomSvc;
+    return mdcGeomSvc;
 }
 
 #ifdef CGEM

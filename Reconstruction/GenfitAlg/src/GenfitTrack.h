@@ -164,8 +164,8 @@ private:
     const double MASS[5] = {0.000510999, 0.105658, 0.139568, 0.493677, 0.938272};
     // const BesDetectorID GetBesDetectorID();
 
-    IMdcCalibFunSvc *m_mdcCalibFunSvc{nullptr};
-    IMdcGeomSvc *m_mdcGeomSvc{nullptr};
+    IMdcCalibFunSvc *mdcCalibFunSvc{nullptr};
+    IMdcGeomSvc *mdcGeomSvc{nullptr};
     // static BesDetectorID m_besDetectorID;
 
     static const int m_PDG[2][5];
@@ -180,8 +180,8 @@ private:
     std::vector<genfit::AbsTrackRep *> fReps; /// track representations
     int fDebug;                               /// debug level
 
-    IMdcCalibFunSvc *GetMdcCalibFunSvc() const;
-    IMdcGeomSvc *GetMdcGeomSvc() const;
+    IMdcCalibFunSvc *GetMdcCalibFunSvc();
+    IMdcGeomSvc *GetMdcGeomSvc();
 #ifdef CGEM
     CgemGeomSvc *GetCgemGeomSvc();
     static CgemGeomSvc *m_cgemGeomSvc{nullptr};
