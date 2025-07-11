@@ -2,7 +2,6 @@
 
 #include "MLTrackingAlgBase.h"
 #include <Python.h>
-#include <numpy/arrayobject.h>
 
 class MLTrackingAlg : public MLTrackingAlgBase
 {
@@ -14,12 +13,17 @@ public:
     StatusCode execute();
     StatusCode finalize();
 
+
 private:
     bool initializeModel();
-    void inference(Tracks tracks, Hits hits);
-    void storeTrack(Tracks tracks, Hits hits);
-    void storeHits(int trackId, Hits hits, HitRefVec &hitRefVec);
+    void inference();
+    double normalize(double value, double min, double max);
+    bool getEnvironment(const char* environment, const char *defaultValue = nullptr);
 
-    PyObject* m_pModule{nullptr};
-    PyObject* m_pFunc{nullptr};
+    PyObject* mlModule{nullptr};
+    PyObject* mlFunction{nullptr};
+
+    const char* modelRoot;
+    float betaThreshold{0.7};
+    float distanceThreshold{1.0};
 };

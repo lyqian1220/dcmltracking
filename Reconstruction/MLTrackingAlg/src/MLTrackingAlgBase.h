@@ -24,21 +24,6 @@ public:
     StatusCode execute();
     StatusCode finalize();
 
-    // Structures to hold the track
-    struct Track
-    {
-        int recTrackId;
-        int nHits;
-        double momX;
-        double momY;
-        double momZ;
-        double posX;
-        double posY;
-        double posZ;
-        int charge;
-    };
-    typedef std::vector<Track> Tracks; // vector of tracks
-
     // Structures to hold the hit
     struct Hit
     {
@@ -52,23 +37,41 @@ public:
 
     typedef std::vector<Hit> Hits; // vector of hits
 
-protected:
-    IMdcGeomSvc *m_mdcGeomSvc;
-    IRawDataProviderSvc *m_rawDataProviderSvc;
-    IMdcCalibFunSvc *m_mdcCalibFunSvc;
-    Event::EventHeader *m_eventHeader;
-    int m_debug{false};
-    bool m_isMdcGeomSvcNotInit{true}; // Flag to check if MdcGeomSvc is initialized
-    RecMdcHitCol *m_recMdcHitCol;
-    RecMdcTrackCol *m_recMdcTrackCol;
-    std::map<int, MdcDigi*> m_mdcDigiMap; // Map to hold MdcDigi objects by their gid
+    // Structures to hold the track
+    struct Track
+    {
+        int recTrackId;
+        int nHits;
+        double momX;
+        double momY;
+        double momZ;
+        double posX;
+        double posY;
+        double posZ;
+        int charge;
+        Hits hits;
+    };
+    typedef std::vector<Track> Tracks; // vector of tracks
 
+protected:
+    IMdcGeomSvc *mdcGeomSvc;
+    IRawDataProviderSvc *rawDataProviderSvc;
+    IMdcCalibFunSvc *mdcCalibFunSvc;
+    Event::EventHeader *eventHeader;
+    int debug{0};
+    bool isMdcGeomSvcNotInit{true}; // Flag to check if MdcGeomSvc is initialized
+    RecMdcHitCol *recMdcHitCol;
+    RecMdcTrackCol *recMdcTrackCol;
+    std::map<int, MdcDigi*> mdcDigiMap; // Map to hold MdcDigi objects by their gid
+
+    void storeTrack(const Track track);
+    void storeHits(int currentTrackId, const Hits& hits, HitRefVec &hitRefVec);
     void convertToRecMdcTrack(const Track &track, RecMdcTrack &recMdcTrack);
     void convertToRecMdcHit(const Hit &hit, RecMdcHit &recMdcHit);
+    void printRecMdcTrackCol();
 
 private:
     void createDigiMap();
     StatusCode initializeMdcGeomSvc();
     StatusCode prepareTDS();
-
 };

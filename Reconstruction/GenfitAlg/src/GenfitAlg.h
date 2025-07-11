@@ -41,6 +41,9 @@ private:
     void debugEvent();
     void debugDoca(RecMdcTrack *recMdcTrack, const GenfitTrack *genfitTrack);
     void debugTruthHit();
+    StatusCode initializeMdcGeomSvc();
+
+    bool isMdcGeomSvcNotInit{true};
 
     /// Get the fitted state of the track on the POCA
     bool GetFittedStatePOCA(Helix &helix, GenfitTrack *genfitTrack, int repID, bool biased = true) const;
@@ -81,7 +84,7 @@ private:
     int m_truthTkId[43][288];
     GenfitFitter *m_genfitFitter;
     IRawDataProviderSvc *m_rawDataProviderSvc;
-    IMdcGeomSvc *m_mdcGeomSvc;
+    IMdcGeomSvc *mdcGeomSvc;
     // IBesMagFieldSvc *m_besMagFieldSvc;
 
     /// tuples

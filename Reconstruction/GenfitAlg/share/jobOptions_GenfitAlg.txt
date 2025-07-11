@@ -3,13 +3,9 @@
 //--------------------------------------------------------------
 #include "$RAWDATAPROVIDERSVCROOT/share/jobOptions_RawDataProviderSvc.txt"
 #include "$EVENTNAVIGATORROOT/share/EventNavigator.txt"
-ApplicationMgr.DLLs += { "BesTimerSvc","RootHistCnv" };
+#include "$MDCGEOMSVCROOT/share/job_MdcGeomSvc.txt"
 ApplicationMgr.DLLs+= { "GenfitAlg" };
 ApplicationMgr.TopAlg += { "GenfitAlg" };
-ApplicationMgr.ExtSvc += { "MdcGeomSvc" ,"BesTimerSvc"};
-
-ApplicationMgr.DLLs += { "MdcGeomSvc" };
-ApplicationMgr.ExtSvc += { "MdcGeomSvc" };
 
 ApplicationMgr.HistogramPersistency = "ROOT";
 //NTupleSvc.Output = {"GenfitAlg DATAFILE='tuples.root' OPT='NEW'"};

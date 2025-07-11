@@ -4,7 +4,7 @@
 ///   Liyan Qian <qianly@ihep.ac.cn>
 ///   Yao Zhang <zhangyao@ihep.ac.cn>
 ///   Zhaokey Zhang <zkzhang@ihep.ac.cn>
-/// Created: 4.28.2025
+/// Created: 28 Apirl 2025
 ///
 #include "MLTrackingAlgBase.h"
 #include "EventModel/EventModel.h"
@@ -29,7 +29,6 @@
 
 DECLARE_COMPONENT(MLTrackingAlgBase)
 
-
 MLTrackingAlgBase::MLTrackingAlgBase(const std::string &name, ISvcLocator *pSvcLocator) : Algorithm(name, pSvcLocator)
 {
 }
@@ -40,7 +39,7 @@ StatusCode MLTrackingAlgBase::initialize()
     log << MSG::INFO << "MLTrackingAlgBase initialize()" << endmsg;
 
     /// Get RawDataProviderSvc
-    StatusCode sc = service("RawDataProviderSvc", m_rawDataProviderSvc, true);
+    StatusCode sc = service("RawDataProviderSvc", rawDataProviderSvc, true);
     if (sc.isFailure())
     {
         log << MSG::FATAL << "Could not load RawDataProviderSvc!" << endmsg;
@@ -48,7 +47,7 @@ StatusCode MLTrackingAlgBase::initialize()
     }
 
     /// Get MdcCalibFunSvc
-    sc = service("MdcCalibFunSvc", m_mdcCalibFunSvc, true);
+    sc = service("MdcCalibFunSvc", mdcCalibFunSvc, true);
     if (sc.isFailure())
     {
         log << MSG::FATAL << "Could not load MdcCalibFunSvc!" << endmsg;
@@ -73,7 +72,7 @@ StatusCode MLTrackingAlgBase::execute()
     log << MSG::INFO << "MLTrackingAlgBase execute()" << endmsg;
 
     /// Initialize MdcGeomSvc if not already done
-    if (m_isMdcGeomSvcNotInit && initializeMdcGeomSvc() != StatusCode::SUCCESS)
+    if (isMdcGeomSvcNotInit && initializeMdcGeomSvc() != StatusCode::SUCCESS)
     {
         return StatusCode::FAILURE;
     }
@@ -86,9 +85,9 @@ StatusCode MLTrackingAlgBase::execute()
     }
     else
     {
-        m_eventHeader = eventHeader;
+        eventHeader = eventHeader;
         log << MSG::INFO << " Run " << eventHeader->runNumber()
-        << " Event " << eventHeader->eventNumber()<< endmsg;
+            << " Event " << eventHeader->eventNumber() << endmsg;
     }
 
     /// prepare TDS
@@ -105,31 +104,31 @@ StatusCode MLTrackingAlgBase::execute()
 void MLTrackingAlgBase::createDigiMap()
 {
     // clear digi map
-    std::map<int, MdcDigi* >().swap(m_mdcDigiMap);
+    std::map<int, MdcDigi *>().swap(mdcDigiMap);
 
     /// set digi map
-    MdcDigiVec mdcDigiVec = m_rawDataProviderSvc->getMdcDigiVec();
+    MdcDigiVec mdcDigiVec = rawDataProviderSvc->getMdcDigiVec();
     MdcDigiVec::iterator iter = mdcDigiVec.begin();
-    for(;iter!=mdcDigiVec.end();iter++ ) {
-        MdcDigi* mdcDigi=(*iter);
-        unsigned layer=MdcID::layer(mdcDigi->identify());
-        unsigned cell=MdcID::wire(mdcDigi->identify());
-        int gid = m_mdcGeomSvc->Wire(layer,cell)->Id();
-        m_mdcDigiMap[gid] = mdcDigi;
+    for (; iter != mdcDigiVec.end(); iter++)
+    {
+        MdcDigi *mdcDigi = (*iter);
+        int layer = MdcID::layer(mdcDigi->identify());
+        int cell = MdcID::wire(mdcDigi->identify());
+        int gid = mdcGeomSvc->Wire(layer, cell)->Id();
+        mdcDigiMap[gid] = mdcDigi;
     }
-
 }
 StatusCode MLTrackingAlgBase::initializeMdcGeomSvc()
 {
     MsgStream log(msgSvc(), name());
     /// Get MdcGeomSvc
-    StatusCode sc = service("MdcGeomSvc", m_mdcGeomSvc, true);
+    StatusCode sc = service("MdcGeomSvc", mdcGeomSvc, true);
     if (sc.isFailure())
     {
         log << MSG::FATAL << "Could not load MdcGeomSvc!" << endmsg;
         return StatusCode::FAILURE;
     }
-    m_isMdcGeomSvcNotInit = false; // Set the flag to false after initialization
+    isMdcGeomSvcNotInit = false; // Set the flag to false after initialization
     return StatusCode::SUCCESS;
 }
 
@@ -170,12 +169,12 @@ StatusCode MLTrackingAlgBase::prepareTDS()
     sc = eventSvc()->findObject("/Event/Recon/RecMdcTrackCol", aTrackCol);
     if (aTrackCol)
     {
-        m_recMdcTrackCol = dynamic_cast<RecMdcTrackCol *>(aTrackCol);
+        recMdcTrackCol = dynamic_cast<RecMdcTrackCol *>(aTrackCol);
     }
     else
     {
-        m_recMdcTrackCol = new RecMdcTrackCol;
-        sc = eventSvc()->registerObject(EventModel::Recon::RecMdcTrackCol, m_recMdcTrackCol);
+        recMdcTrackCol = new RecMdcTrackCol;
+        sc = eventSvc()->registerObject(EventModel::Recon::RecMdcTrackCol, recMdcTrackCol);
         if (!sc.isSuccess())
         {
             cout << " Could not register RecMdcTrack collection" << endl;
@@ -185,12 +184,12 @@ StatusCode MLTrackingAlgBase::prepareTDS()
     sc = eventSvc()->findObject("/Event/Recon/RecMdcHitCol", aRecHitCol);
     if (aRecHitCol)
     {
-        m_recMdcHitCol = dynamic_cast<RecMdcHitCol *>(aRecHitCol);
+        recMdcHitCol = dynamic_cast<RecMdcHitCol *>(aRecHitCol);
     }
     else
     {
-        m_recMdcHitCol = new RecMdcHitCol;
-        sc = eventSvc()->registerObject(EventModel::Recon::RecMdcHitCol, m_recMdcHitCol);
+        recMdcHitCol = new RecMdcHitCol;
+        sc = eventSvc()->registerObject(EventModel::Recon::RecMdcHitCol, recMdcHitCol);
         if (!sc.isSuccess())
         {
             cout << " Could not register RecMdcHit collection" << endl;
@@ -264,19 +263,20 @@ void MLTrackingAlgBase::convertToRecMdcHit(const Hit &hit, RecMdcHit &recMdcHit)
 {
     int gid = hit.gid;
 
-    auto digiIt = m_mdcDigiMap.find(gid);
-    if (digiIt == m_mdcDigiMap.end() || nullptr == digiIt->second) {
-        std::cout << "No MdcDigi found for gid: " << gid << " in m_mdcDigiMap" << std::endl;
+    auto digiIt = mdcDigiMap.find(gid);
+    if (digiIt == mdcDigiMap.end() || nullptr == digiIt->second)
+    {
+        std::cout << "No MdcDigi found for gid: " << gid << " in mdcDigiMap" << std::endl;
         return;
     }
 
-    int layer = m_mdcGeomSvc->Wire(gid)->Layer();
-    int cell = m_mdcGeomSvc->Wire(gid)->Cell();
+    int layer = mdcGeomSvc->Wire(gid)->Layer();
+    int cell = mdcGeomSvc->Wire(gid)->Cell();
     recMdcHit.setStat(1);
-    recMdcHit.setTdc(m_mdcDigiMap[gid]->getTimeChannel());
-    recMdcHit.setAdc(m_mdcDigiMap[gid]->getChargeChannel());
+    recMdcHit.setTdc(mdcDigiMap[gid]->getTimeChannel());
+    recMdcHit.setAdc(mdcDigiMap[gid]->getChargeChannel());
 
-    recMdcHit.setDriftT(m_mdcCalibFunSvc->distToDriftTime(hit.driftDist*10,layer,cell,0,0)); //mm to cm
+    recMdcHit.setDriftT(mdcCalibFunSvc->distToDriftTime(hit.driftDist * 10, layer, cell, 0, 0)); // mm to cm
     recMdcHit.setTrkId(hit.recTrackId);
     recMdcHit.setFlagLR(2);
     recMdcHit.setDoca(0.);
@@ -284,11 +284,68 @@ void MLTrackingAlgBase::convertToRecMdcHit(const Hit &hit, RecMdcHit &recMdcHit)
     recMdcHit.setZhit(hit.posZ);
     recMdcHit.setFltLen(0.); // FIXME
 
-    recMdcHit.setMdcId(MdcID::wire_id(layer,cell));
-    recMdcHit.setDriftDistLeft(-1.*hit.driftDist);
+    recMdcHit.setMdcId(MdcID::wire_id(layer, cell));
+    recMdcHit.setDriftDistLeft(-1. * hit.driftDist);
     recMdcHit.setErrDriftDistLeft(hit.driftDistErr);
     recMdcHit.setDriftDistRight(hit.driftDist);
     recMdcHit.setErrDriftDistRight(hit.driftDistErr);
 
     return;
+}
+
+void MLTrackingAlgBase::storeTrack(const Track track)
+{
+    if (debug)
+    {
+        std::cout << "MLTrackingAlgBase::storeTrack " << track.recTrackId << std::endl;
+    }
+
+    RecMdcTrack *recMdcTrack = new RecMdcTrack();
+    convertToRecMdcTrack(track, *recMdcTrack);
+
+    HitRefVec hitRefVec;
+    storeHits(track.recTrackId, track.hits, hitRefVec);
+    recMdcTrack->setVecHits(hitRefVec);
+    recMdcTrackCol->push_back(recMdcTrack);
+}
+
+
+void MLTrackingAlgBase::storeHits(int currentTrackId, const Hits& hits, HitRefVec &hitRefVec)
+{
+    for (const Hit &hit : hits)
+    {
+        if (hit.recTrackId != currentTrackId) continue;
+
+        RecMdcHit *recMdcHit = new RecMdcHit();
+        convertToRecMdcHit(hit, *recMdcHit);
+        recMdcHitCol->push_back(recMdcHit);
+        hitRefVec.push_back(SmartRef<RecMdcHit>(recMdcHit));
+    }
+}
+
+void MLTrackingAlgBase::printRecMdcTrackCol(){
+    std::cout << "=====RdcMdcTrackCol===" << std::endl;
+    std::cout << "nTrack:" << recMdcTrackCol->size() << std::endl;
+    for (auto it = recMdcTrackCol->begin(); it != recMdcTrackCol->end(); ++it)
+    {
+        const auto &track = *it;
+        std::cout << "  Track ID: " << track->trackId() << std::endl;
+        std::cout << "  Momentum X: " << track->px() << std::endl;
+        std::cout << "  Momentum Y: " << track->py() << std::endl;
+        std::cout << "  Momentum Z: " << track->pz() << std::endl;
+        int nhits = track->getVecHits().size();
+        std::cout << nhits << " Hits: " << std::endl;
+        for ( int i = 0; i < nhits; i++ )
+        {
+            const RecMdcHit *hit = track->getVecHits()[i];
+            Identifier id(hit->getMdcId());
+            int layer = MdcID::layer( id );
+            int wire  = MdcID::wire( id );
+            cout << "(" << layer << "," << wire << "," << hit->getStat()
+                << ",lr:" << hit->getFlagLR() << ") ";
+            std::cout << "tdc: " << hit->getTdc() << std::endl;
+            std::cout << "driftDistLeft: " << hit->getDriftDistLeft() << std::endl;
+            std::cout << "driftDistRight: " << hit->getDriftDistRight() << std::endl;
+        }
+    }
 }

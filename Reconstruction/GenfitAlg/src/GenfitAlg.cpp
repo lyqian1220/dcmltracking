@@ -102,21 +102,6 @@ StatusCode GenfitAlg::initialize()
         return StatusCode::FAILURE;
     }
 
-    // Initialize MdcGeomSvc
-    sc = service("MdcGeomSvc", m_mdcGeomSvc);
-    if (sc.isFailure())
-    {
-        log << MSG::FATAL << "Could not load MdcGeomSvc!" << endmsg;
-        return StatusCode::FAILURE;
-    }
-
-    // sc = service("BesMagFieldSvc", m_besMagFieldSvc);
-    // if (sc.isFailure())
-    // {
-        // log << MSG::FATAL << "Could not load BesMagFieldSvc!" << endmsg;
-        // return StatusCode::FAILURE;
-    // }
-
     // book tuple
     NTuplePtr nt(ntupleSvc(), "genfit");
     if (nt)
@@ -201,6 +186,12 @@ StatusCode GenfitAlg::execute()
     MsgStream log(msgSvc(), name());
     log << MSG::INFO << " GenfitAlg in execute()" << endmsg;
     StatusCode sc;
+
+    /// Initialize MdcGeomSvc if not already done
+    if (isMdcGeomSvcNotInit && initializeMdcGeomSvc() != StatusCode::SUCCESS)
+    {
+        return StatusCode::FAILURE;
+    }
 
     /// Retrieve EventHeader
     SmartDataPtr<Event::EventHeader> eventHeader(eventSvc(), "/Event/EventHeader");
@@ -298,7 +289,7 @@ StatusCode GenfitAlg::execute()
         }
         else
         {
-            genfitTrack->AddMdcHit(*(*it_recMdcTrack), m_useRecLRAmbig);
+            genfitTrack->AddMdcHit(*it_recMdcTrack, m_useRecLRAmbig);
         }
 
         /// Loop over 5 particle hypothesis: e,mu,pi,K,p
@@ -572,7 +563,7 @@ void GenfitAlg::debugTrack(int PidType, const GenfitTrack *genfitTrack, const Re
             TVector3 mc_pocaToHit(1e9 * unit::cm, 1e9 * unit::cm, 1e9 * unit::cm);
             TVector3 mc_pocaDir(1e9 * unit::cm, 1e9 * unit::cm, 1e9 * unit::cm);
             TVector3 mc_pocaOnWire(1e9 * unit::cm, 1e9 * unit::cm, 1e9 * unit::cm);
-            const MdcGeoWire *wire = m_mdcGeomSvc->Wire(MdcID::layer((*recHit_iter)->getMdcId()), MdcID::wire((*recHit_iter)->getMdcId()));
+            const MdcGeoWire *wire = mdcGeomSvc->Wire(MdcID::layer((*recHit_iter)->getMdcId()), MdcID::wire((*recHit_iter)->getMdcId()));
             HepPoint3D forWard = wire->Forward() * unit::mm;
             HepPoint3D backWard = wire->Backward() * unit::mm;
             TVector3 end0;
@@ -668,7 +659,7 @@ void GenfitAlg::debugTrack(int PidType, const GenfitTrack *genfitTrack, const Re
             TVector3 pocaToHit(1e9 * unit::cm, 1e9 * unit::cm, 1e9 * unit::cm);
             TVector3 pocaDir(1e9 * unit::cm, 1e9 * unit::cm, 1e9 * unit::cm);
             double mc_doca(1e9);
-            const MdcGeoWire *geoWire = m_mdcGeomSvc->Wire(layer, wire);
+            const MdcGeoWire *geoWire = mdcGeomSvc->Wire(layer, wire);
             HepPoint3D forWard = geoWire->Forward() * unit::mm;
             HepPoint3D backWard = geoWire->Backward() * unit::mm;
             TVector3 end0;
@@ -761,7 +752,7 @@ void GenfitAlg::debugDoca(RecMdcTrack *recMdcTrack, const GenfitTrack *genfitTra
                 << "(" << MdcID::layer((*recHit_iter)->getMdcId())
                 << "," << MdcID::wire((*recHit_iter)->getMdcId())
                 << ") dd left " << (*recHit_iter)->getDriftDistLeft() * unit::cm;
-            const MdcGeoWire *wire = m_mdcGeomSvc->Wire(
+            const MdcGeoWire *wire = mdcGeomSvc->Wire(
                 MdcID::layer((*recHit_iter)->getMdcId()),
                 MdcID::wire((*recHit_iter)->getMdcId()));
             HepPoint3D forWard = wire->Forward() * unit::mm;
@@ -872,3 +863,18 @@ bool GenfitAlg::GetFittedStatePOCA(Helix &helix, GenfitTrack *genfitTrack, int r
 
     return true;
 }
+
+StatusCode GenfitAlg::initializeMdcGeomSvc()
+{
+    MsgStream log(msgSvc(), name());
+    /// Get MdcGeomSvc
+    StatusCode sc = service("MdcGeomSvc", mdcGeomSvc, true);
+    if (sc.isFailure())
+    {
+        log << MSG::FATAL << "Could not load MdcGeomSvc!" << endmsg;
+        return StatusCode::FAILURE;
+    }
+    isMdcGeomSvcNotInit = false; // Set the flag to false after initialization
+    return StatusCode::SUCCESS;
+}
+

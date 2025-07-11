@@ -81,7 +81,7 @@ public:
     bool AddTrackRep(int PidType, int charge);
 
     /// Add rec. MDC hit to track
-    bool AddMdcHit(const RecMdcTrack &recMdcTrack, bool useRecLRAmbig);
+    bool AddMdcHit(const RecMdcTrack *recMdcTrack, bool useRecLRAmbig);
     /// Add truth hit to track
     bool AddMdcTruthHit(const MdcMcHitCol &mdcMcHitCol, bool useRecLRAmbig);
     /// Add a space point measurement, return number of hits on track
@@ -164,12 +164,12 @@ private:
     const double MASS[5] = {0.000510999, 0.105658, 0.139568, 0.493677, 0.938272};
     // const BesDetectorID GetBesDetectorID();
 
-    IMdcCalibFunSvc *m_mdcCalibFunSvc;
-    IMdcGeomSvc *m_mdcGeomSvc;
+    IMdcCalibFunSvc *mdcCalibFunSvc{nullptr};
+    IMdcGeomSvc *mdcGeomSvc{nullptr};
     // static BesDetectorID m_besDetectorID;
 
     static const int m_PDG[2][5];
-    const char *fName;
+    const char *fName{nullptr};
 
     /// Note! private functions are using genfit unit, cm and MeV
     genfit::AbsTrackRep *GetRep(int id = 0) const { return fReps[id]; }
@@ -180,10 +180,10 @@ private:
     std::vector<genfit::AbsTrackRep *> fReps; /// track representations
     int fDebug;                               /// debug level
 
-    IMdcCalibFunSvc *GetMdcCalibFunSvc() const;
-    IMdcGeomSvc *GetMdcGeomSvc() const;
+    IMdcCalibFunSvc *GetMdcCalibFunSvc();
+    IMdcGeomSvc *GetMdcGeomSvc();
 #ifdef CGEM
     CgemGeomSvc *GetCgemGeomSvc();
-    static CgemGeomSvc *m_cgemGeomSvc;
+    static CgemGeomSvc *m_cgemGeomSvc{nullptr};
 #endif
 };
