@@ -5,4 +5,3 @@
 
 ApplicationMgr.DLLs += {"DumpEventAlg"};
 ApplicationMgr.TopAlg += {"MdcDumpAlg"};
-

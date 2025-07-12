@@ -47,8 +47,6 @@ bool compareDigiId(MdcDigi *digi1, MdcDigi *digi2, IMdcGeomSvc* mdcGeomSvc)
     int gid1 = mdcGeomSvc->Wire(MdcID::layer(digi1->identify()), MdcID::wire(digi1->identify()))->Id();
     int gid2 = mdcGeomSvc->Wire(MdcID::layer(digi2->identify()), MdcID::wire(digi2->identify()))->Id();
     return gid1 < gid2;
-    //std::cout<<" digi1 "<<digi1->identify().get_value()<<" digi2 "<<digi2->identify().get_value()<<std::endl;
-    //return digi1->identify().get_value() < digi2->identify().get_value();
 }
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *
@@ -188,21 +186,40 @@ StatusCode MdcDumpAlg::execute()
     /// Get MdcDigiCol
     MdcDigiVec mdcDigiVec = rawDataProviderSvc->getMdcDigiVec();
     std::sort(mdcDigiVec.begin(), mdcDigiVec.end(), std::bind(compareDigiId, std::placeholders::_1, std::placeholders::_2, mdcGeomSvc));
-    MdcDigiVec::iterator iter = mdcDigiVec.begin();
-    for (; iter != mdcDigiVec.end(); iter++)
+
+    //Create track index map
+    std::map<int, int> old2new;
+    int trackNewId =1;
+    for (const MdcDigi* digi : mdcDigiVec)
     {
-        MdcDigi *mdcDigi = (*iter);
-        int trackIndex = mdcDigi->getTrackIndex();
-        unsigned layer = MdcID::layer(mdcDigi->identify());
-        unsigned wire = MdcID::wire(mdcDigi->identify());
+        int oldIdx = digi->getTrackIndex();
+        if(oldIdx<0) continue;
+        int adjIdx = oldIdx > 1000 ? oldIdx - 1000 : oldIdx;
+        auto it = old2new.find(adjIdx);
+        if (it == old2new.end()) {
+            old2new.emplace(adjIdx,trackNewId);
+            ++trackNewId;
+        }
+    }
+
+    for (const MdcDigi* digi : mdcDigiVec)
+    {
+        int trackIndex = digi->getTrackIndex();
+        int trackId = 0; // 0 for noise, signal start from 1
+        if(trackIndex>=0)
+        {
+            trackId = old2new.at(trackIndex > 1000 ? trackIndex - 1000 : trackIndex);
+        }
+        unsigned layer = MdcID::layer(digi->identify());
+        unsigned wire = MdcID::wire(digi->identify());
         int gid = mdcGeomSvc->Wire(layer, wire)->Id();
         int sLayer = (int) layer/4;
         int localLayer = (int) layer % 4;
-        double T0Walk = mdcCalibFunSvc->getT0(layer, wire) + mdcCalibFunSvc->getTimeWalk(layer, mdcDigi->getChargeChannel());
-        double rawDriftTime = RawDataUtil::MdcTime(mdcDigi->getTimeChannel()) - t0 - T0Walk;
+        double T0Walk = mdcCalibFunSvc->getT0(layer, wire) + mdcCalibFunSvc->getTimeWalk(layer, digi->getChargeChannel());
+        double rawDriftTime = RawDataUtil::MdcTime(digi->getTimeChannel()) - t0 - T0Walk;
         double rawDriftDist = mdcCalibFunSvc->driftTimeToDist(rawDriftTime, layer, wire, 0, 0) / 10.; // mm to cm
         int lrCalib = 2;                                                                                // lr unknown
-        int adc = mdcDigi->getChargeChannel();
+        int adc = digi->getChargeChannel();
         double rawDriftDistErr = 0.1 * mdcCalibFunSvc->getSigma(layer, lrCalib, rawDriftDist * 10., 0, 0, 0., adc); // Calib special resolution mm -> cm
         int turnId = -1;
         if (turnIdMap.find(gid) != turnIdMap.end())
@@ -273,7 +290,7 @@ StatusCode MdcDumpAlg::execute()
         csvFile
             << run << ","
             << evt << ","
-            << trackIndex << ","
+            << trackId<< ","
             << PID << ","
             << isSignal << ","
             << gid << ","
