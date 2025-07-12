@@ -6,8 +6,7 @@
 #include "$MAGNETICFIELDROOT/share/MagneticField.txt"
 #include "$T0DUMMYROOT/share/job_T0Dummy.txt"
 #include "$DUMPEVENTALGROOT/share/jobOptions_MdcDumpAlg.txt"
-  MdcDumpAlg.csvFileNameMcParticle="OUTPUTDIR/mcParticle_PARTICLENAME.csv";
-  MdcDumpAlg.csvFileNameDigiMc="OUTPUTDIR/mdcDigiMc_PARTICLENAME.csv";
+  MdcDumpAlg.csvFileName="OUTPUTDIR/single_PARTICLENAME.csv";
 #include "$ROOTIOROOT/share/jobOptions_Digi2Root_MC_MDC.txt"
 #include "$CALIBSVCROOT/share/calibConfig_rec_mc.txt"
 
