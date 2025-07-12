@@ -28,18 +28,18 @@ private:
     bool openCsvFile();
 
     // Services
-    MdcTrackUtil *m_mdcTrackUtil;
-    IMdcGeomSvc *mdcGeomSvc;
-    IMdcCalibFunSvc *m_mdcCalibFunSvc;
-    IRawDataProviderSvc *m_rawDataProviderSvc;
-    IPartPropSvc *m_partPropSvc;
-    HepPDT::ParticleDataTable *m_particleDataTable;
+    MdcTrackUtil *mdcTrackUtil{nullptr};
+    IMdcGeomSvc *mdcGeomSvc{nullptr};
+    IMdcCalibFunSvc *mdcCalibFunSvc{nullptr};
+    IRawDataProviderSvc *rawDataProviderSvc{nullptr};
+    IPartPropSvc *partPropSvc{nullptr};
+    HepPDT::ParticleDataTable *particleDataTable{nullptr};
 
     bool isMdcGeomSvcNotInit{true}; // Flag to check if MdcGeomSvc is initialized
-    std::string m_csvFileName; // output file name
-    std::ofstream m_csvFile;   // output file stream
-    int m_iEvent{0};           // current event sequence number
-    int m_iFile{0};            // current file sequence number
-    int m_maxBatchSize{50000}; // max number of events in one file
-    int m_debug{0};
+    std::string csvFileName; // output file name
+    std::ofstream csvFile;   // output file stream
+    int iEvent{0};           // current event sequence number
+    int iFile{0};            // current file sequence number
+    int maxBatchSize{50000}; // max number of events in one file
+    int debug{0};
 };

@@ -37,9 +37,9 @@ typedef HepGeom::Point3D<double> HepPoint3D;
 DECLARE_COMPONENT(MdcDumpAlg)
 MdcDumpAlg::MdcDumpAlg(const std::string &name, ISvcLocator *pSvcLocator) : Algorithm(name, pSvcLocator)
 {
-    declareProperty("debug", m_debug = false);
-    declareProperty("csvFileName", m_csvFileName = "data.csv");
-    declareProperty("maxBatchSize", m_maxBatchSize = 50000);
+    declareProperty("debug", debug = false);
+    declareProperty("csvFileName", csvFileName = "data.csv");
+    declareProperty("maxBatchSize", maxBatchSize = 50000);
 }
 
 bool compareDigiId(MdcDigi *digi1, MdcDigi *digi2, IMdcGeomSvc* mdcGeomSvc)
@@ -57,11 +57,9 @@ StatusCode MdcDumpAlg::initialize()
     MsgStream log(msgSvc(), name());
     log << MSG::INFO << "in initialize()" << endmsg;
 
-    /// Get MdcTrackUtil
-    m_mdcTrackUtil = MdcTrackUtil::instance();
 
     /// Get RawDataProviderSvc
-    StatusCode sc = service("RawDataProviderSvc", m_rawDataProviderSvc);
+    StatusCode sc = service("RawDataProviderSvc", rawDataProviderSvc);
     if (sc.isFailure())
     {
         log << MSG::FATAL << "Could not load RawDataProviderSvc!" << endmsg;
@@ -69,7 +67,7 @@ StatusCode MdcDumpAlg::initialize()
     }
 
     /// Get MdcCalibFunSvc
-    sc = service("MdcCalibFunSvc", m_mdcCalibFunSvc);
+    sc = service("MdcCalibFunSvc", mdcCalibFunSvc);
     if (sc.isFailure())
     {
         log << MSG::FATAL << "Could not load MdcCalibFunSvc!" << endmsg;
@@ -77,13 +75,13 @@ StatusCode MdcDumpAlg::initialize()
     }
 
     /// Get PartPropSvc
-    sc = service("PartPropSvc", m_partPropSvc);
+    sc = service("PartPropSvc", partPropSvc);
     if (sc.isFailure())
     {
         log << MSG::ERROR << " Could not initialize PartPropSvc" << endmsg;
         return StatusCode::FAILURE;
     }
-    m_particleDataTable = m_partPropSvc->PDT();
+    particleDataTable = partPropSvc->PDT();
 
     return StatusCode::SUCCESS;
 }
@@ -100,8 +98,13 @@ StatusCode MdcDumpAlg::execute()
         return StatusCode::FAILURE;
     }
 
+    /// Get MdcTrackUtil
+    if (nullptr == mdcTrackUtil){
+        mdcTrackUtil = MdcTrackUtil::instance();
+    }
+
     /// Open output file
-    if ((0 == (m_iEvent % m_maxBatchSize)) && (!openCsvFile()))
+    if ((0 == (iEvent % maxBatchSize)) && (!openCsvFile()))
     {
         return StatusCode::FAILURE;
     }
@@ -116,7 +119,7 @@ StatusCode MdcDumpAlg::execute()
 
     int run = eventHeader->runNumber();
     int evt = eventHeader->eventNumber();
-    if (m_debug)
+    if (debug)
     {
         std::cout << run << " " << evt << std::endl;
     }
@@ -179,36 +182,37 @@ StatusCode MdcDumpAlg::execute()
 
     /// Get turnId Map
     std::map<unsigned int, int> turnIdMap; // global wire id(gid) vs turnId map
-    m_mdcTrackUtil->getTurnId(turnIdMap);
+    std::map<unsigned int, float> scaledFltLenMap;// scaled flight length according to one turn's flight length
+    mdcTrackUtil->getTurnId(turnIdMap, scaledFltLenMap);
 
     /// Get MdcDigiCol
-    MdcDigiVec mdcDigiVec = m_rawDataProviderSvc->getMdcDigiVec();
+    MdcDigiVec mdcDigiVec = rawDataProviderSvc->getMdcDigiVec();
     std::sort(mdcDigiVec.begin(), mdcDigiVec.end(), std::bind(compareDigiId, std::placeholders::_1, std::placeholders::_2, mdcGeomSvc));
     MdcDigiVec::iterator iter = mdcDigiVec.begin();
     for (; iter != mdcDigiVec.end(); iter++)
     {
         MdcDigi *mdcDigi = (*iter);
         int trackIndex = mdcDigi->getTrackIndex();
-        int isSignal = 0;
-        if (trackIndex >= 0)
-        {
-            isSignal = 1;
-        }
         unsigned layer = MdcID::layer(mdcDigi->identify());
         unsigned wire = MdcID::wire(mdcDigi->identify());
         int gid = mdcGeomSvc->Wire(layer, wire)->Id();
         int sLayer = (int) layer/4;
         int localLayer = (int) layer % 4;
-        double T0Walk = m_mdcCalibFunSvc->getT0(layer, wire) + m_mdcCalibFunSvc->getTimeWalk(layer, mdcDigi->getChargeChannel());
+        double T0Walk = mdcCalibFunSvc->getT0(layer, wire) + mdcCalibFunSvc->getTimeWalk(layer, mdcDigi->getChargeChannel());
         double rawDriftTime = RawDataUtil::MdcTime(mdcDigi->getTimeChannel()) - t0 - T0Walk;
-        double rawDriftDist = m_mdcCalibFunSvc->driftTimeToDist(rawDriftTime, layer, wire, 0, 0) / 10.; // mm to cm
+        double rawDriftDist = mdcCalibFunSvc->driftTimeToDist(rawDriftTime, layer, wire, 0, 0) / 10.; // mm to cm
         int lrCalib = 2;                                                                                // lr unknown
         int adc = mdcDigi->getChargeChannel();
-        double rawDriftDistErr = 0.1 * m_mdcCalibFunSvc->getSigma(layer, lrCalib, rawDriftDist * 10., 0, 0, 0., adc); // Calib special resolution mm -> cm
+        double rawDriftDistErr = 0.1 * mdcCalibFunSvc->getSigma(layer, lrCalib, rawDriftDist * 10., 0, 0, 0., adc); // Calib special resolution mm -> cm
         int turnId = -1;
         if (turnIdMap.find(gid) != turnIdMap.end())
         {
             turnId = turnIdMap[gid];
+        }
+        float scaledFltLen = -999;
+        if (scaledFltLenMap.find(gid) != scaledFltLenMap.end())
+        {
+            scaledFltLen = scaledFltLenMap[gid];
         }
         HepPoint3D eastP = mdcGeomSvc->Wire(layer, wire)->Backward() / 10.; // east,to cm
         HepPoint3D westP = mdcGeomSvc->Wire(layer, wire)->Forward() / 10.;  // west,to cm
@@ -223,12 +227,14 @@ StatusCode MdcDumpAlg::execute()
         double momY = -999;
         double momZ = -999;
         int charge = -999;
+        int isSecondary = 1;
         // get MdcMcHit from hit map
         if (mdcMcHitMap.find(gid) != mdcMcHitMap.end())
         {
             const MdcMcHit *mcHit = mdcMcHitMap[gid];
             PID = mcHit->getCurrentTrackPID();
-            const HepPDT::ParticleData* particle = m_particleDataTable->particle(fabs(PID));
+            isSecondary = mcHit->getIsSecondary();
+            const HepPDT::ParticleData* particle = particleDataTable->particle(fabs(PID));
             if (particle) {
                 charge = particle->charge() * fabs(PID)/PID;
             }else{
@@ -240,6 +246,12 @@ StatusCode MdcDumpAlg::execute()
             momX = mcHit->getMomentumX() / 1000.; // GeV
             momY = mcHit->getMomentumY() / 1000.;
             momZ = mcHit->getMomentumZ() / 1000.;
+        }
+
+        int isSignal = 0;
+        if (trackIndex >= 0 && (0==isSecondary))
+        {
+            isSignal = 1;
         }
 
         double initialPosX = -999;
@@ -258,7 +270,7 @@ StatusCode MdcDumpAlg::execute()
             initialMomZ = mcParticleMap[trackIndex][5];
         }
 
-        m_csvFile
+        csvFile
             << run << ","
             << evt << ","
             << trackIndex << ","
@@ -272,6 +284,7 @@ StatusCode MdcDumpAlg::execute()
             << rawDriftDist << ","
             << rawDriftDistErr << ","
             << turnId << ","
+            << scaledFltLen << ","
             << charge << ","
             << middleX << ","
             << middleY << ","
@@ -290,7 +303,7 @@ StatusCode MdcDumpAlg::execute()
             << endl;
     }
 
-    m_iEvent++;
+    iEvent++;
     return StatusCode::SUCCESS;
 }
 
@@ -299,30 +312,30 @@ bool MdcDumpAlg::openCsvFile()
 {
     MsgStream log(msgSvc(), name());
     /// Close output file and open a new one
-    if (m_csvFile.is_open())
+    if (csvFile.is_open())
     {
-        m_csvFile.close();
+        csvFile.close();
     }
 
     stringstream fName("");
-    string temp = m_csvFileName.substr(0, m_csvFileName.rfind("."));
-    fName << temp << "_" << m_iFile << ".csv";
-    m_csvFile.open(fName.str().c_str(), ios::out);
-    if (!m_csvFile.is_open())
+    string temp = csvFileName.substr(0, csvFileName.rfind("."));
+    fName << temp << "_" << iFile << ".csv";
+    csvFile.open(fName.str().c_str(), ios::out);
+    if (!csvFile.is_open())
     {
-        std::cout << "failed to open " << m_csvFileName << std::endl;
+        std::cout << "failed to open " << csvFileName << std::endl;
         return false;
     }
     else
     {
         std::cout << "open new file:" << fName.str() << std::endl;
-        std::cout << "m_iEvent " << m_iEvent << " m_maxBatchSize " << m_maxBatchSize << std::endl;
+        std::cout << "iEvent " << iEvent << " maxBatchSize " << maxBatchSize << std::endl;
     }
 
-    m_csvFile << "run,event,trackIndex,pid,isSignal,gid,layer,wire,localLayer,sLayer,rawDriftDist,rawDriftDistErr,turnId,charge"
+    csvFile << "run,event,trackIndex,pid,isSignal,gid,layer,wire,localLayer,sLayer,rawDriftDist,rawDriftDistErr,turnId,scaledFltLen,charge"
               << "middleX,middleY,posX,posY,posZ,momX,momY,momZ,initialPosX,initialPosY,initialPosZ,initialMomX,initialMomY,initialMomZ" << std::endl;
 
-    m_iFile++;
+    iFile++;
     return true;
 }
 
@@ -333,9 +346,9 @@ StatusCode MdcDumpAlg::finalize()
     log << MSG::INFO << "in finalize()" << endmsg;
 
     /// Close output file
-    if (m_csvFile.is_open())
+    if (csvFile.is_open())
     {
-        m_csvFile.close();
+        csvFile.close();
     }
 
     return StatusCode::SUCCESS;

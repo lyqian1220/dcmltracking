@@ -47,7 +47,7 @@ public:
                          const DstMdcTrack *recMdcTrack2);
 
   // return turnIds: map of identifier.value_type vs turn
-  bool getTurnId(std::map<unsigned int, int> &turnIds) const;
+  bool getTurnId(std::map<unsigned int, int> &turnIds, std::map<unsigned int, float> &scaledFltLen) const;
 
   // return maxDeltaMoms: map of trackIndex vs maxDeltaMomentum
   bool getMaxDeltaMom(std::map<unsigned int, double> &maxDeltaMoms,
@@ -62,7 +62,6 @@ public:
   int tagSimilarByExtrapolate(RecMdcTrack *trk1, RecMdcTrack *trk2,
                               double rCut = 5.0, double diffCut = 1.0,
                               bool debug = false);
-  IMdcCalibFunSvc *GetMdcCalibFunSvc() const;
 
   /// return map of key=McParticle trackId and value=number of digit on this
   /// particle
@@ -78,10 +77,13 @@ public:
 
 private:
   static MdcTrackUtil *_myself;
+  IMdcGeomSvc* GetMdcGeomSvc();
+  IMdcCalibFunSvc* GetMdcCalibFunSvc();
+  IBesMagFieldSvc* GetMagneticFieldSvc();
 
-  IMdcGeomSvc *m_mdcGeomSvc;
-  static IMdcCalibFunSvc *m_mdcCalibFunSvc;
-  IBesMagFieldSvc *m_pIMF;
+  IMdcGeomSvc *mdcGeomSvc{nullptr};
+  IMdcCalibFunSvc *mdcCalibFunSvc{nullptr};
+  IBesMagFieldSvc *pIMF{nullptr};
   double Bz;
 };
 #endif

@@ -24,34 +24,26 @@ using namespace std;
 using namespace Event;
 
 MdcTrackUtil *MdcTrackUtil::_myself = 0;
-IMdcCalibFunSvc *MdcTrackUtil::m_mdcCalibFunSvc = nullptr;
 
-MdcTrackUtil *MdcTrackUtil::instance() {
-  if (0 == _myself) {
+MdcTrackUtil *MdcTrackUtil::instance()
+{
+  if (0 == _myself)
+  {
     _myself = new MdcTrackUtil();
   }
   return _myself;
 }
 
-MdcTrackUtil::MdcTrackUtil() {
-  // Initalze magnetic flied
-  Gaudi::svcLocator()->service("MagneticFieldSvc", m_pIMF).ignore();
-  if (!m_pIMF) {
-    std::cout << " ERROR Unable to open Magnetic field service " << std::endl;
-  }
-  // get Bz for Check TEMP, Bz may be changed by run
-  double gaussToTesla = 1000.;
-  Bz = m_pIMF->getReferField() * gaussToTesla;
-
-  // Initialize MdcGeomSvc
-  Gaudi::svcLocator()->service("MdcGeomSvc", m_mdcGeomSvc).ignore();
-  if (!m_mdcGeomSvc) {
-    std::cout << " FATAL Could not load MdcGeomSvc!  " << std::endl;
-  }
+MdcTrackUtil::MdcTrackUtil()
+{
+  GetMdcGeomSvc();
+  GetMagneticFieldSvc();
+  GetMdcCalibFunSvc();
 }
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *
-int MdcTrackUtil::nLayerTrackPassed(const HepVector helix) {
+int MdcTrackUtil::nLayerTrackPassed(const HepVector helix)
+{
   double helixParam[5];
   for (int i = 0; i < 5; ++i)
     helixParam[i] = helix[i];
@@ -60,13 +52,15 @@ int MdcTrackUtil::nLayerTrackPassed(const HepVector helix) {
 }
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *
-int MdcTrackUtil::nLayerTrackPassed(const double helix[5]) {
+int MdcTrackUtil::nLayerTrackPassed(const double helix[5])
+{
   int nLayer = 0;
 
-  for (unsigned iLayer = 0; iLayer < 43; iLayer++) {
+  for (unsigned iLayer = 0; iLayer < 43; iLayer++)
+  {
     // flightLength is the path length of track in the x-y plane
     // guess flightLength by the radius in middle of the wire.
-    double rMidLayer = m_mdcGeomSvc->Layer(iLayer)->Radius();
+    double rMidLayer = mdcGeomSvc->Layer(iLayer)->Radius();
     double flightLength = rMidLayer;
 
     HepPoint3D pivot(0., 0., 0.);
@@ -81,7 +75,7 @@ int MdcTrackUtil::nLayerTrackPassed(const double helix[5]) {
     double phi = flightLength / rc + phi0; // turning angle
     double z = pivot.z() + dz - (alpha / kappa) * tanl * phi;
 
-    double layerHalfLength = m_mdcGeomSvc->Layer(iLayer)->Length() / 2.;
+    double layerHalfLength = mdcGeomSvc->Layer(iLayer)->Length() / 2.;
 
     // std::cout<<"MdcTrackUtil length  "<<layerHalfLength<<std::endl;
 
@@ -93,7 +87,8 @@ int MdcTrackUtil::nLayerTrackPassed(const double helix[5]) {
 }
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *
-HepVector MdcTrackUtil::patRecPar2BesPar(const HepVector &helixPar) {
+HepVector MdcTrackUtil::patRecPar2BesPar(const HepVector &helixPar)
+{
   HepVector helix(5, 0);
   double d0 = -helixPar[0]; // cm
   double phi0 = helixPar[1] + CLHEP::halfpi;
@@ -110,9 +105,10 @@ HepVector MdcTrackUtil::patRecPar2BesPar(const HepVector &helixPar) {
 }
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *
-HepSymMatrix MdcTrackUtil::patRecErr2BesErr(const HepSymMatrix &err) {
+HepSymMatrix MdcTrackUtil::patRecErr2BesErr(const HepSymMatrix &err)
+{
   // error matrix
-  // std::cout<<" err1  "<<err<<" "<<err.num_row()<<std::endl;
+  // std::cout<<" err1  "<<err<<" "<<err.nurow()<<std::endl;
   // V(Y)=S * V(X) * ST , mS = S , mVy = V(Y) , err() = V(X)
   // int n = err.num_row();
   HepSymMatrix mS(err.num_row(), 0);
@@ -128,12 +124,14 @@ HepSymMatrix MdcTrackUtil::patRecErr2BesErr(const HepSymMatrix &err) {
 
 /// Get particle properties
 bool MdcTrackUtil::getParticleProperty(const Event::McParticle *mcParticle,
-                                       int &pid, int &charge) {
+                                       int &pid, int &charge)
+{
   IPartPropSvc *iPartPropSvc;
   static const bool CREATEIFNOTTHERE(true);
   StatusCode PartPropStatus = Gaudi::svcLocator()->service(
       "PartPropSvc", iPartPropSvc, CREATEIFNOTTHERE);
-  if (!PartPropStatus.isSuccess() || 0 == iPartPropSvc) {
+  if (!PartPropStatus.isSuccess() || 0 == iPartPropSvc)
+  {
     std::cout << " Could not initialize Particle Properties Service"
               << std::endl;
     return false;
@@ -141,9 +139,12 @@ bool MdcTrackUtil::getParticleProperty(const Event::McParticle *mcParticle,
   HepPDT::ParticleDataTable *particleDataTable = iPartPropSvc->PDT();
   std::string p_name;
   pid = mcParticle->particleProperty();
-  if (particleDataTable->particle(pid)) {
+  if (particleDataTable->particle(pid))
+  {
     charge = particleDataTable->particle(pid)->charge();
-  } else if (particleDataTable->particle(-pid)) {
+  }
+  else if (particleDataTable->particle(-pid))
+  {
     charge = (-1) * particleDataTable->particle(-pid)->charge();
   }
   return true;
@@ -152,7 +153,8 @@ bool MdcTrackUtil::getParticleProperty(const Event::McParticle *mcParticle,
 /// Get position and momentum of poca point of helix to origin
 bool MdcTrackUtil::getTruthPOCAPositionAndMomentum(
     const Event::McParticle *mcParticle, HepPoint3D &poca,
-    CLHEP::Hep3Vector &momentum) {
+    CLHEP::Hep3Vector &momentum)
+{
   /// Get mcParticle property
   int pid, charge = -999;
   if (!getParticleProperty(mcParticle, pid, charge))
@@ -188,7 +190,8 @@ bool MdcTrackUtil::getTruthPOCAPositionAndMomentum(
 
 /// Change pivot to 1st Mdc layer
 bool MdcTrackUtil::pivotToMdcFirstLayer(const RecMdcTrack &recMdcTrack,
-                                        HepPoint3D &pos, Hep3Vector &mom) {
+                                        HepPoint3D &pos, Hep3Vector &mom)
+{
 
   HepPoint3D recMdcTrackPocaPos = recMdcTrack.poca();
   CLHEP::Hep3Vector recMdcTrackPocaMom = recMdcTrack.p3();
@@ -197,12 +200,12 @@ bool MdcTrackUtil::pivotToMdcFirstLayer(const RecMdcTrack &recMdcTrack,
       new Helix(recMdcTrackPocaPos, recMdcTrackPocaMom, recMdcTrack.charge());
 
   /// convert the pivot to origin
-  double r = m_mdcGeomSvc->Layer(0)->Radius() / 10; // r at z=0,mm to cm
+  double r = mdcGeomSvc->Layer(0)->Radius() / 10; // r at z=0,mm to cm
 
   // std::cout<<" r "<<r<<" phi0 "<<helix->phi0()<<"
-  // "<<cos(helix->phi0()+M_PI/2.)<<std::endl; std::cout<<" x
-  // "<<r*cos(helix->phi0()+M_PI/2.)<<" y
-  // "<<r*sin(helix->phi0()+M_PI/2.)<<std::endl;
+  // "<<cos(helix->phi0()+PI/2.)<<std::endl; std::cout<<" x
+  // "<<r*cos(helix->phi0()+PI/2.)<<" y
+  // "<<r*sin(helix->phi0()+PI/2.)<<std::endl;
   helix->pivot(HepPoint3D(r * cos(helix->phi0() + M_PI / 2.),
                           r * sin(helix->phi0() + M_PI / 2.), 0.));
 
@@ -213,15 +216,18 @@ bool MdcTrackUtil::pivotToMdcFirstLayer(const RecMdcTrack &recMdcTrack,
 }
 
 double MdcTrackUtil::getKLDivergence(const DstMdcTrack *recMdcTrack1,
-                                     const DstMdcTrack *recMdcTrack2) {
+                                     const DstMdcTrack *recMdcTrack2)
+{
 
-  int debug = 1;
+  int debug = 0;
   double helix1[5];
   double helix2[5];
-  if (debug) {
+  if (debug)
+  {
     std::cout << "helix " << endl;
   }
-  for (int i = 0; i < 5; ++i) {
+  for (int i = 0; i < 5; ++i)
+  {
     helix1[i] = recMdcTrack1->helix(i);
     helix2[i] = recMdcTrack2->helix(i);
     if (debug)
@@ -250,13 +256,17 @@ double MdcTrackUtil::getKLDivergence(const DstMdcTrack *recMdcTrack1,
   helix1[4] = ((helix1[4] / sqrt(1 + helix1[4] * helix1[4])) + 1) / 2.;
   helix2[4] = ((helix2[4] / sqrt(1 + helix2[4] * helix2[4])) + 1) / 2.;
   double sum = 0.;
-  for (int i = 0; i < 5; ++i) {
-    if (fabs(helix2[i]) > 1e-6) {
+  for (int i = 0; i < 5; ++i)
+  {
+    if (fabs(helix2[i]) > 1e-6)
+    {
       sum += helix1[i] * log(helix1[i] / helix2[i]);
       if (debug)
         std::cout << "sum " << helix1[i] << " " << helix2[i] << " "
                   << log(helix1[i] / helix2[i]) << " " << sum << std::endl;
-    } else {
+    }
+    else
+    {
       sum = 999; // illigal track prameter
       return sum;
     }
@@ -268,7 +278,8 @@ double MdcTrackUtil::getKLDivergence(const DstMdcTrack *recMdcTrack1,
 }
 
 double MdcTrackUtil::getJSDivergence(const DstMdcTrack *recMdcTrack1,
-                                     const DstMdcTrack *recMdcTrack2) {
+                                     const DstMdcTrack *recMdcTrack2)
+{
   return 0.5 * (getKLDivergence(recMdcTrack1, recMdcTrack2) +
                 getKLDivergence(recMdcTrack2, recMdcTrack1));
 }
@@ -277,7 +288,8 @@ double MdcTrackUtil::getJSDivergence(const DstMdcTrack *recMdcTrack1,
 /// particle
 void MdcTrackUtil::getNHitOnMcParticle(
     std::vector<MdcDigi *> mdcDigiVec,
-    std::map<int, int> &nHitOnMcParticle) const {
+    std::map<int, int> &nHitOnMcParticle) const
+{
   int debug = 0;
 
   // iterator of nHitOnMcParticle
@@ -285,7 +297,8 @@ void MdcTrackUtil::getNHitOnMcParticle(
 
   // loop over mdcDigi, put track index to the map
   MdcDigiCol::iterator itDigi = mdcDigiVec.begin();
-  for (; itDigi != mdcDigiVec.end(); ++itDigi) {
+  for (; itDigi != mdcDigiVec.end(); ++itDigi)
+  {
     // unsigned layer=MdcID::layer((*itDigi)->identify());
     // unsigned wire=MdcID::wire((*itDigi)->identify());
     int trackIndex = (*itDigi)->getTrackIndex();
@@ -294,19 +307,24 @@ void MdcTrackUtil::getNHitOnMcParticle(
     if (trackIndex < 0)
       continue;
     itMap = nHitOnMcParticle.find(trackIndex); // key
-    if (itMap != nHitOnMcParticle.end()) {
+    if (itMap != nHitOnMcParticle.end())
+    {
       // trackIndex found in the map
       itMap->second += 1;
-    } else {
+    }
+    else
+    {
       // first insert of this trackIndex
       nHitOnMcParticle.insert(std::make_pair(trackIndex, 1));
     }
   } // end of loop over mdcDigi
 
-  if (debug) {
+  if (debug)
+  {
     // print the track index map
     itMap = nHitOnMcParticle.begin();
-    for (; itMap != nHitOnMcParticle.end(); ++itMap) {
+    for (; itMap != nHitOnMcParticle.end(); ++itMap)
+    {
       std::cout << " trackIndex " << itMap->first << " nHitMap "
                 << itMap->second << std::endl;
     }
@@ -322,10 +340,12 @@ void MdcTrackUtil::getNHitOnRecMdcTrack(
     std::vector<MdcDigi *> mdcDigiVec, RecMdcTrackCol *recMdcTrackCol,
     std::map<int, std::map<int, int>> &nHitOnRecMdcTrackWithMcParticleId,
     std::map<int, std::map<int, int>> &nAxialHitOnRecMdcTrackWithMcParticleId,
-    int debug) {
+    int debug)
+{
 
   // int debug=0;
-  if (0 == recMdcTrackCol || 0 == recMdcTrackCol->size()) {
+  if (0 == recMdcTrackCol || 0 == recMdcTrackCol->size())
+  {
     cout << "in MdcTrackUtil::getNHitOnRecMdcTrack recMdcTrackCol=null" << endl;
     return;
   }
@@ -333,21 +353,24 @@ void MdcTrackUtil::getNHitOnRecMdcTrack(
   std::map<int, int> trackIndexOfDigiMap; //<gid, McParticle track id>
   // loop over mdcDigi, put track index to the map
   MdcDigiCol::iterator itDigi = mdcDigiVec.begin();
-  for (; itDigi != mdcDigiVec.end(); ++itDigi) {
-    int gid = m_mdcGeomSvc
+  for (; itDigi != mdcDigiVec.end(); ++itDigi)
+  {
+    int gid = mdcGeomSvc
                   ->Wire(MdcID::layer((*itDigi)->identify()),
                          MdcID::wire((*itDigi)->identify()))
                   ->Id();
     trackIndexOfDigiMap.insert(std::make_pair(gid, (*itDigi)->getTrackIndex()));
   } // end of loop over mdcDigi
 
-  if (debug) {
+  if (debug)
+  {
     std::map<int, int>::iterator testIt; //<gid, McParticle track id>
     // std::cout << "Size of the map: " << trackIndexOfDigiMap.size() <<
     // std::endl;
     std::map<int, int> count_trackIndexMap;
     for (testIt = trackIndexOfDigiMap.begin();
-         testIt != trackIndexOfDigiMap.end(); ++testIt) {
+         testIt != trackIndexOfDigiMap.end(); ++testIt)
+    {
       int gid = testIt->first;
       int trackIndex = testIt->second;
       if (trackIndex >= 1000)
@@ -357,7 +380,8 @@ void MdcTrackUtil::getNHitOnRecMdcTrack(
     }
     std::map<int, int>::iterator countIt;
     for (countIt = count_trackIndexMap.begin();
-         countIt != count_trackIndexMap.end(); ++countIt) {
+         countIt != count_trackIndexMap.end(); ++countIt)
+    {
       // std::cout << "trackIndex: " << countIt->first << ", count: " <<
       // countIt->second << std::endl;
     }
@@ -370,12 +394,14 @@ void MdcTrackUtil::getNHitOnRecMdcTrack(
       nAxialHitOnRecMdcTrackWithMcParticleId);
 
   RecMdcTrackCol::iterator it = recMdcTrackCol->begin();
-  for (; it != recMdcTrackCol->end(); ++it) {
+  for (; it != recMdcTrackCol->end(); ++it)
+  {
     nHitOnRecMdcTrackWithMcParticleId.insert(
         std::make_pair((*it)->trackId(), std::map<int, int>()));
     std::map<int, std::map<int, int>>::iterator itMapMcTrackId =
         nHitOnRecMdcTrackWithMcParticleId.find((*it)->trackId());
-    if (itMapMcTrackId == nHitOnRecMdcTrackWithMcParticleId.end()) {
+    if (itMapMcTrackId == nHitOnRecMdcTrackWithMcParticleId.end())
+    {
       return;
     }
 
@@ -383,27 +409,31 @@ void MdcTrackUtil::getNHitOnRecMdcTrack(
         std::make_pair((*it)->trackId(), std::map<int, int>()));
     std::map<int, std::map<int, int>>::iterator itAxialMapMcTrackId =
         nAxialHitOnRecMdcTrackWithMcParticleId.find((*it)->trackId());
-    if (itAxialMapMcTrackId == nAxialHitOnRecMdcTrackWithMcParticleId.end()) {
+    if (itAxialMapMcTrackId == nAxialHitOnRecMdcTrackWithMcParticleId.end())
+    {
       return;
     }
 
     // loop over rec mdc hits
     HitRefVec hits = (*it)->getVecHits();
     HitRefVec::iterator itHit = hits.begin();
-    for (; itHit != hits.end(); ++itHit) {
+    for (; itHit != hits.end(); ++itHit)
+    {
       // get McParticle track id of this digi
       int layer = MdcID::layer((*itHit)->getMdcId());
       int cell = MdcID::wire((*itHit)->getMdcId());
-      int gid = m_mdcGeomSvc
+      int gid = mdcGeomSvc
                     ->Wire(MdcID::layer((*itHit)->getMdcId()),
                            MdcID::wire((*itHit)->getMdcId()))
                     ->Id();
-      if (debug) {
+      if (debug)
+      {
         std::cout << "layer_cellRec: " << layer << "," << cell << std::endl;
       }
       std::map<int, int>::iterator itMapDigi = trackIndexOfDigiMap.find(gid);
 
-      if (itMapDigi != trackIndexOfDigiMap.end()) {
+      if (itMapDigi != trackIndexOfDigiMap.end())
+      {
         int mcParticleTrackIndex = (*itMapDigi).second;
         if (mcParticleTrackIndex >= 1000)
           mcParticleTrackIndex -= 1000;
@@ -411,22 +441,29 @@ void MdcTrackUtil::getNHitOnRecMdcTrack(
         // store this McParticle track index to the map
         std::map<int, int>::iterator itMapMcTrackMcPartId =
             (*itMapMcTrackId).second.find(mcParticleTrackIndex);
-        if (itMapMcTrackMcPartId != (*itMapMcTrackId).second.end()) {
+        if (itMapMcTrackMcPartId != (*itMapMcTrackId).second.end())
+        {
           itMapMcTrackMcPartId->second += 1;
-        } else {
+        }
+        else
+        {
           (*itMapMcTrackId)
               .second.insert(std::make_pair(mcParticleTrackIndex, 1));
         }
 
         // store this McParticle track index to the axial map
         int layer = MdcID::layer((*itHit)->getMdcId());
-        if (!((layer >= 0 && layer <= 7) || (layer >= 20 && layer <= 35))) {
+        if (!((layer >= 0 && layer <= 7) || (layer >= 20 && layer <= 35)))
+        {
           std::map<int, int>::iterator itAxialMapMcTrackMcPartId =
               (*itAxialMapMcTrackId).second.find(mcParticleTrackIndex);
           if (itAxialMapMcTrackMcPartId !=
-              (*itAxialMapMcTrackId).second.end()) {
+              (*itAxialMapMcTrackId).second.end())
+          {
             itAxialMapMcTrackMcPartId->second += 1;
-          } else {
+          }
+          else
+          {
             (*itAxialMapMcTrackId)
                 .second.insert(std::make_pair(mcParticleTrackIndex, 1));
           }
@@ -436,15 +473,18 @@ void MdcTrackUtil::getNHitOnRecMdcTrack(
 
     } // end of loop over rec mdc track
 
-    if (debug) {
+    if (debug)
+    {
       std::map<int, std::map<int, int>>::iterator itOuter;
       for (itOuter = nHitOnRecMdcTrackWithMcParticleId.begin();
-           itOuter != nHitOnRecMdcTrackWithMcParticleId.end(); ++itOuter) {
+           itOuter != nHitOnRecMdcTrackWithMcParticleId.end(); ++itOuter)
+      {
         // output the trackId
-        // interate inner map
+        // iterate inner map
         cout << " rec track id " << itOuter->first << endl;
         std::map<int, int>::iterator itInner = (*itOuter).second.begin();
-        for (; itInner != (*itOuter).second.end(); ++itInner) {
+        for (; itInner != (*itOuter).second.end(); ++itInner)
+        {
           int key = itInner->first;
           int value = itInner->second;
           cout << "mc particle id: " << key << ", nHot: " << value << endl;
@@ -456,68 +496,103 @@ void MdcTrackUtil::getNHitOnRecMdcTrack(
 } // end of getNHitOnRecMdcTrack
 
 /// get turn id of tracks
-bool MdcTrackUtil::getTurnId(std::map<unsigned int, int> &turnIds) const {
+bool MdcTrackUtil::getTurnId(std::map<unsigned int, int> &turnIds, std::map<unsigned int, float> &scaledFltLens) const
+{
+  bool debug = true;
 
   IDataProviderSvc *eventSvc;
   StatusCode sc = Gaudi::svcLocator()->service("EventDataSvc", eventSvc);
-  SmartDataPtr<Event::MdcMcHitCol> mdcMcHitCol(eventSvc,
-                                               "/Event/MC/MdcMcHitCol");
+  SmartDataPtr<Event::MdcMcHitCol> mdcMcHitCol(eventSvc, "/Event/MC/MdcMcHitCol");
   if (!mdcMcHitCol || 0 == mdcMcHitCol->size())
+  {
     return false;
-
-  // Make a map of trackid,fltLen and pointer of MdcMcHit
-  std::map<int, std::map<double, MdcMcHit *>>
-      mdcMcHitMap; // map of <trackid,<fltLen,MdcMcHit>>
-  MdcMcHitCol::iterator iterMcHit = mdcMcHitCol->begin();
-  for (; iterMcHit != mdcMcHitCol->end(); ++iterMcHit) {
-    MdcMcHit *hit = *iterMcHit;
-    std::map<int, std::map<double, MdcMcHit *>>::iterator hitMapOfTrackIter =
-        mdcMcHitMap.find(hit->getTrackIndex());
-    // insert a map
-    if (hitMapOfTrackIter != mdcMcHitMap.end()) {
-      (*hitMapOfTrackIter)
-          .second.insert(std::make_pair(hit->getFlightLength(), hit));
-    } else {
-      // new a map with track index
-      std::map<double, MdcMcHit *> m2;
-      m2.insert(std::make_pair(hit->getFlightLength(), hit));
-      mdcMcHitMap.insert(std::make_pair(hit->getTrackIndex(), m2));
-    }
   }
 
-  std::map<int, std::map<double, MdcMcHit *>>::iterator it =
-      mdcMcHitMap.begin();
-  for (; it != mdcMcHitMap.end(); ++it) {
-    // std::cout<<" track "<<it->first<<std::endl;
+  /// Make maps of trackid,fltLen and pointer of MdcMcHit
+  std::map<int, std::map<double, MdcMcHit *>> mdcMcHitMap; // map of <trackid,<fltLen,MdcMcHit>>
+  std::map<int, std::map<int, int>> mdcMcTrackPIDMap;      // map of <trackid,<PID,nHit>>
+  // std::map<int , double > averageMomentum;      // map of <trackid,averageMomentum>
+  // std::map<int, std::pair<double, int>> momAcc; // <trkId, {sumMom, nHit}>
+  for (auto hit : *mdcMcHitCol)
+  {
+    if (1 == hit->getIsSecondary())
+        continue;
+    int trkId = hit->getTrackIndex();
+    mdcMcHitMap[trkId][hit->getFlightLength()/10.] = hit; //mm to cm
+    ++mdcMcTrackPIDMap[trkId][hit->getCurrentTrackPID()];
+    // TVector3 mom3D(hit->getMomentumX(), hit->getMomentumY(), hit->getMomentumZ());
+    // momAcc[trkId].first  += mom3D.Mag();
+    // momAcc[trkId].second += 1;
+  }
+  // for (auto &[id, p] : momAcc)
+  // {
+    // averageMomentum[id] = p.first / p.second;
+  // }
+
+
+
+  /// Create turnID
+  for (auto &[trkId, fltHitMap] : mdcMcHitMap)
+  {
+    if (debug)
+      std::cout << " track " << trkId << '\n';
+
+    // Get PID with max nHit on this track
+    const auto &pidMap = mdcMcTrackPIDMap[trkId];
+    int maxPid = -1;
+    int maxCnt = -1;
+    for (const auto &[pid, cnt] : pidMap)
+    {
+      if (cnt > maxCnt)
+      {
+        maxCnt = cnt;
+        maxPid = pid;
+      }
+    }
+
     int turnId = 1;
     int lastInOut = -999;
-    std::map<double, MdcMcHit *>::iterator hitIt = it->second.begin();
-    // loop over hits on track
-    for (; hitIt != it->second.end(); ++hitIt) {
-      MdcMcHit *hit = hitIt->second;
-      TVector3 pos2D(hit->getPositionX(), hit->getPositionY(), 0.);
+
+    for (auto &[fltLen, hit] : fltHitMap)
+    {
+      if (hit->getCurrentTrackPID() != maxPid)
+        continue;
+
+      // calculate scaled flight length
       TVector3 mom2D(hit->getMomentumX(), hit->getMomentumY(), 0.);
-      double momRadial = pos2D * mom2D / (pos2D.Mag() * mom2D.Mag());
-      int inOrOut = -999;
-      if (momRadial > 0.1) {
-        inOrOut = 1;
-      } else if (momRadial < -0.1) {
-        inOrOut = -1;
-      } else {
-        inOrOut = 0;
-      }
+      int gid = mdcGeomSvc->Wire(MdcID::layer(hit->identify()), MdcID::wire(hit->identify()))->Id();
+      double tanl = hit->getMomentumZ()/mom2D.Perp();
+      double rho = fabs(333.564 * mom2D.Perp() * 0.001 / Bz);   // radius of track
+      double L0 = 2 * M_PI * rho;                       // flight length of one turn (cm)
+      double L0_2D = L0/sqrt(1+tanl*tanl);
+      double scaledFltLen = (fltLen / L0_2D) + (turnId - 1); // flight length ratio to one turn, corrected with nTurn
+      scaledFltLens[gid] = scaledFltLen;
+
+      if (scaledFltLen>8) continue;
+
+      TVector3 pos2D(hit->getPositionX(), hit->getPositionY(), 0.);
+      int inOrOut = (pos2D * mom2D > 0.1 * pos2D.Mag() * mom2D.Mag()) ? 1 : (pos2D * mom2D < -0.1 * pos2D.Mag() * mom2D.Mag()) ? -1
+                                                                                                                               : 0;
       if (lastInOut == -1 && inOrOut == 1)
-        turnId++;
+        ++turnId;
       lastInOut = inOrOut;
-      turnIds.insert(
-          std::make_pair(hit->identify().get_value(), turnId * inOrOut));
-      // int layer=MdcID::layer(hit->identify());
-      // int wire=MdcID::wire(hit->identify());
-      // std::cout<<" hit fltLen "<<hitIt->first<<
-      //   " layer "<<layer<<" wire "<<wire
-      //   <<" inout "<<inOrOut<<" turnId "<<turnId<<std::endl;
-    } // end loop over hit on rec track
-  } // end loop over mdcMcHitMap
+
+
+      turnIds.emplace(gid, turnId * inOrOut);
+      if (debug)
+      {
+        int layer = MdcID::layer(hit->identify());
+        int wire = MdcID::wire(hit->identify());
+        // std::cout<<"L0 "<<L0<<" pt "<<mom2D.Perp()<<" L0_2D "<<L0_2D<<std::endl;
+        std::cout << "pid " << hit->getCurrentTrackPID()<< " se "<< hit->getIsSecondary()
+                  << " layer " << layer << " wire " << wire
+                  << " inout " << inOrOut << " turnId " << turnId 
+                  << " fltLen " << fltLen
+                  << " scaled flt " << scaledFltLen << '\n';
+      }
+    }//end loop over fltLen
+  }//end loop over MdcMcHit
+
   return true;
 } // end of getTurnId
 
@@ -526,7 +601,8 @@ bool MdcTrackUtil::getMaxDeltaMom(
     std::map<unsigned int, double> &maxDeltaMoms,
     std::map<unsigned int, double> &maxAngles,
     std::map<unsigned int, double> &sumDeltaMoms,
-    std::map<unsigned int, double> &sumAngles) const {
+    std::map<unsigned int, double> &sumAngles) const
+{
   IDataProviderSvc *eventSvc;
   StatusCode sc = Gaudi::svcLocator()->service("EventDataSvc", eventSvc);
   SmartDataPtr<Event::MdcMcHitCol> mdcMcHitCol(eventSvc,
@@ -538,15 +614,19 @@ bool MdcTrackUtil::getMaxDeltaMom(
   std::map<int, std::map<double, MdcMcHit *>>
       mdcMcHitMap; // map of <trackid,<fltLen,MdcMcHit>>
   MdcMcHitCol::iterator iterMcHit = mdcMcHitCol->begin();
-  for (; iterMcHit != mdcMcHitCol->end(); ++iterMcHit) {
+  for (; iterMcHit != mdcMcHitCol->end(); ++iterMcHit)
+  {
     MdcMcHit *hit = *iterMcHit;
     std::map<int, std::map<double, MdcMcHit *>>::iterator hitMapOfTrackIter =
         mdcMcHitMap.find(hit->getTrackIndex());
     // insert a map
-    if (hitMapOfTrackIter != mdcMcHitMap.end()) {
+    if (hitMapOfTrackIter != mdcMcHitMap.end())
+    {
       (*hitMapOfTrackIter)
           .second.insert(std::make_pair(hit->getFlightLength(), hit));
-    } else {
+    }
+    else
+    {
       // new a map with track index
       std::map<double, MdcMcHit *> m2;
       m2.insert(std::make_pair(hit->getFlightLength(), hit));
@@ -556,14 +636,16 @@ bool MdcTrackUtil::getMaxDeltaMom(
 
   std::map<int, std::map<double, MdcMcHit *>>::iterator it =
       mdcMcHitMap.begin();
-  for (; it != mdcMcHitMap.end(); ++it) {
+  for (; it != mdcMcHitMap.end(); ++it)
+  {
     // std::cout<<" track "<<it->first<<std::endl;
     double tmpDeltaMom = 0, maxDeltaMom = 0;
     double tmpAngle = 0, maxAngle = 0;
     double SumDeltaMom = 0, SumAngle = 0;
     std::map<double, MdcMcHit *>::iterator hitIt = it->second.begin();
     // loop over hits on track
-    for (; hitIt != it->second.end(); ++hitIt) {
+    for (; hitIt != it->second.end(); ++hitIt)
+    {
       MdcMcHit *hitPre = hitIt->second;
       TVector3 momPre(hitPre->getMomentumX(), hitPre->getMomentumY(),
                       hitPre->getMomentumZ());
@@ -597,7 +679,8 @@ bool MdcTrackUtil::getMaxDeltaMom(
 /// get delta momentum between first hit & last hit on tracks
 bool MdcTrackUtil::getDistFirstToLastHit(
     std::map<unsigned int, double> &distF2Ls,
-    std::map<unsigned int, double> &distL2Fs) const {
+    std::map<unsigned int, double> &distL2Fs) const
+{
   bool debug = false;
 
   IDataProviderSvc *eventSvc;
@@ -612,7 +695,8 @@ bool MdcTrackUtil::getDistFirstToLastHit(
   static const bool CREATEIFNOTTHERE(true);
   StatusCode PartPropStatus = Gaudi::svcLocator()->service(
       "PartPropSvc", iPartPropSvc, CREATEIFNOTTHERE);
-  if (!PartPropStatus.isSuccess() || 0 == iPartPropSvc) {
+  if (!PartPropStatus.isSuccess() || 0 == iPartPropSvc)
+  {
     std::cout << " Could not initialize Particle Properties Service"
               << std::endl;
     return false;
@@ -621,7 +705,8 @@ bool MdcTrackUtil::getDistFirstToLastHit(
   // get MdcUtilitySvc
   IMdcUtilitySvc *mdcUtilitySvc;
   sc = Gaudi::svcLocator()->service("MdcUtilitySvc", mdcUtilitySvc);
-  if (!sc.isSuccess()) {
+  if (!sc.isSuccess())
+  {
     std::cout << "Could not get MdcUtilitySvc" << std::endl;
     return false;
   }
@@ -629,15 +714,19 @@ bool MdcTrackUtil::getDistFirstToLastHit(
   std::map<int, std::map<double, MdcMcHit *>>
       mdcMcHitMap; // map of <trackid,<fltLen,MdcMcHit>>
   MdcMcHitCol::iterator iterMcHit = mdcMcHitCol->begin();
-  for (; iterMcHit != mdcMcHitCol->end(); ++iterMcHit) {
+  for (; iterMcHit != mdcMcHitCol->end(); ++iterMcHit)
+  {
     MdcMcHit *hit = *iterMcHit;
     std::map<int, std::map<double, MdcMcHit *>>::iterator hitMapOfTrackIter =
         mdcMcHitMap.find(hit->getTrackIndex());
     // insert a map
-    if (hitMapOfTrackIter != mdcMcHitMap.end()) {
+    if (hitMapOfTrackIter != mdcMcHitMap.end())
+    {
       (*hitMapOfTrackIter)
           .second.insert(std::make_pair(hit->getFlightLength(), hit));
-    } else {
+    }
+    else
+    {
       // new a map with track index
       std::map<double, MdcMcHit *> m2;
       m2.insert(std::make_pair(hit->getFlightLength(), hit));
@@ -647,7 +736,8 @@ bool MdcTrackUtil::getDistFirstToLastHit(
 
   std::map<int, std::map<double, MdcMcHit *>>::iterator it =
       mdcMcHitMap.begin();
-  for (; it != mdcMcHitMap.end(); ++it) {
+  for (; it != mdcMcHitMap.end(); ++it)
+  {
     double distF2L = 0, distL2F = 0, charge = 1;
 
     std::map<double, MdcMcHit *>::iterator hitIt = it->second.begin();
@@ -724,12 +814,14 @@ bool MdcTrackUtil::getDistFirstToLastHit(
 /// get Similarity between two tracks by Extrapolating
 int MdcTrackUtil::tagSimilarByExtrapolate(RecMdcTrack *trk1, RecMdcTrack *trk2,
                                           double rCut, double diffCut,
-                                          bool debug) {
+                                          bool debug)
+{
 
   // get MdcUtilitySvc
   IMdcUtilitySvc *mdcUtilitySvc;
   StatusCode sc = Gaudi::svcLocator()->service("MdcUtilitySvc", mdcUtilitySvc);
-  if (!sc.isSuccess()) {
+  if (!sc.isSuccess())
+  {
     std::cout << "Could not get MdcUtilitySvc" << std::endl;
     return false;
   }
@@ -768,13 +860,14 @@ int MdcTrackUtil::tagSimilarByExtrapolate(RecMdcTrack *trk1, RecMdcTrack *trk2,
   int numSame = 0;
   HitRefVec hits = trk2->getVecHits();
   HitRefVec::iterator itHit = hits.begin();
-  for (; itHit != hits.end(); itHit++) {
+  for (; itHit != hits.end(); itHit++)
+  {
     RecMdcHit *hit = (*itHit);
     int layer = MdcID::layer(hit->getMdcId());
     int cell = MdcID::wire(hit->getMdcId());
-    int wireId = m_mdcGeomSvc->Wire(layer, cell)->Id();
+    int wireId = mdcGeomSvc->Wire(layer, cell)->Id();
     double rLayer =
-        m_mdcGeomSvc->Layer(layer)->Radius() / 10;    // r at z=0,mm to cm
+        mdcGeomSvc->Layer(layer)->Radius() / 10;      // r at z=0,mm to cm
     double doca = hit->getDoca();                     // cm (0-1cm)
     double driftDistLeft = hit->getDriftDistLeft();   // cm (0-1cm)
     double driftDistRight = hit->getDriftDistRight(); // cm (0-1cm)
@@ -783,9 +876,9 @@ int MdcTrackUtil::tagSimilarByExtrapolate(RecMdcTrack *trk1, RecMdcTrack *trk2,
 
     /// skip hits on the back (use flight length)
     HepPoint3D eastP =
-        m_mdcGeomSvc->Wire(layer, cell)->Backward() / 10.; // east,to cm
+        mdcGeomSvc->Wire(layer, cell)->Backward() / 10.; // east,to cm
     HepPoint3D westP =
-        m_mdcGeomSvc->Wire(layer, cell)->Forward() / 10.; // west,to cm
+        mdcGeomSvc->Wire(layer, cell)->Forward() / 10.; // west,to cm
     TVector3 end0(eastP.x(), eastP.y(), eastP.z());
     TVector3 end1(westP.x(), westP.y(), westP.z());
     double wirePhiZ =
@@ -819,9 +912,12 @@ int MdcTrackUtil::tagSimilarByExtrapolate(RecMdcTrack *trk1, RecMdcTrack *trk2,
     if (hitPhi > 2 * pi)
       hitPhi -= 2 * pi;
     int lrAmbig = 2; // wire flag
-    if (hitPhi <= wirePhiZ) {
+    if (hitPhi <= wirePhiZ)
+    {
       lrAmbig = 0;
-    } else {
+    }
+    else
+    {
       lrAmbig = 1;
     }
     if (hitPhi < 1. && wirePhiZ > 5.)
@@ -829,11 +925,12 @@ int MdcTrackUtil::tagSimilarByExtrapolate(RecMdcTrack *trk1, RecMdcTrack *trk2,
     if (hitPhi > 5. && wirePhiZ < 1.)
       lrAmbig = 0; // phi will has a jump of one of them.
     double reso =
-        GetMdcCalibFunSvc()->getSigma(layer, lrAmbig, dist * 10.) / 10.; // cm
+        mdcCalibFunSvc->getSigma(layer, lrAmbig, dist * 10.) / 10.; // cm
     if (reso < 0.0050)
       reso = 0.0050;                 // 50um at least
     double diff = fabs(doca - dist); // cm
-    if (debug) {
+    if (debug)
+    {
       cout << "layer: " << layer << " ,cell: " << cell << " ,wireId: " << wireId
            << " ,zhit: " << zhit << " ,rLayer: " << rLayer << endl;
       cout << "driftDistLeft: " << driftDistLeft
@@ -848,19 +945,54 @@ int MdcTrackUtil::tagSimilarByExtrapolate(RecMdcTrack *trk1, RecMdcTrack *trk2,
       numSame++;
   }
   if (debug)
-    cout << "numSame:" << numSame << endl << endl;
+    cout << "numSame:" << numSame << endl
+         << endl;
 
   return numSame;
 }
 
-IMdcCalibFunSvc *MdcTrackUtil::GetMdcCalibFunSvc() const {
-  if (nullptr == m_mdcCalibFunSvc) {
-    IMdcCalibFunSvc *iMdcCalibFunSvc = nullptr;
+IMdcCalibFunSvc *MdcTrackUtil::GetMdcCalibFunSvc()
+{
+  if (nullptr == mdcCalibFunSvc)
+  {
     // MDC calibration function service
-    StatusCode sc = Gaudi::svcLocator()->service("MdcCalibFunSvc", m_mdcCalibFunSvc);
-    if (nullptr == m_mdcCalibFunSvc) {
+    StatusCode sc = Gaudi::svcLocator()->service("MdcCalibFunSvc", mdcCalibFunSvc);
+    if (nullptr == mdcCalibFunSvc)
+    {
       cout << "Could not load MdcCalibFunSvc in MdcTrackUtil!" << endl;
     }
   }
-  return m_mdcCalibFunSvc;
+  return mdcCalibFunSvc;
+}
+
+IMdcGeomSvc *MdcTrackUtil::GetMdcGeomSvc()
+{
+  if (nullptr == mdcGeomSvc)
+  {
+    /// Get MdcGeomSvc
+    Gaudi::svcLocator()->service("MdcGeomSvc", mdcGeomSvc).ignore();
+    if (nullptr == mdcGeomSvc)
+    {
+      cout << "Could not load MdcGeomSvc!" << endl;
+    }
+  }
+  return mdcGeomSvc;
+}
+IBesMagFieldSvc *MdcTrackUtil::GetMagneticFieldSvc()
+{
+
+  // Initialize magnetic flied
+  if (nullptr == pIMF)
+  {
+    Gaudi::svcLocator()->service("MagneticFieldSvc", pIMF).ignore();
+    if (nullptr == pIMF)
+    {
+      std::cout << " ERROR Unable to open Magnetic field service " << std::endl;
+      return pIMF;
+    }
+  }
+  // get Bz for Check TEMP, Bz may be changed by run
+  double gaussToTesla = 1000.;
+  Bz = pIMF->getReferField() * gaussToTesla;
+  return pIMF;
 }
