@@ -11,6 +11,7 @@ find_package(BOSS_Gen)
               Add subdirectories
 ]==============================================]
 add_subdirectory(SingleParticleGun)
+add_subdirectory(MultiParticleGun)
 
 ## Add TempPackage if it exists
 #if(EXISTS ${PROJECT_SOURCE_DIR}/TempPackage/CMakeLists.txt)

@@ -1,0 +1,40 @@
+//Zhang Zhaoke 2024-09-01
+
+#include "$OFFLINEEVENTLOOPMGRROOT/share/OfflineEventLoopMgr_Option.txt"
+
+//*************job options for generator (MultiParticleGun)***************
+ApplicationMgr.DLLs += {"MultiParticleGun","BesServices"};
+ApplicationMgr.TopAlg += {"MultiParticleGun"};
+MultiperticleGun.ParticlePDGList = "211 -211";
+MultiperticleGun.ParticleNumber = 2;
+MultiperticleGun.MinPt = 0.2;
+MultiperticleGun.MaxPt = 1.4;
+MultiperticleGun.ModePt = 3;//FixedMode = 1, GaussMode = 2,FlatMode  = 3
+MultiperticleGun.ModePhi = 3;
+MultiperticleGun.ModeTheta = 3;
+MultiperticleGun.Mode = 2;//EMode = 1, PtMode = 2
+
+//**************job options for random number************************
+BesRndmGenSvc.RndmSeed = 1300;
+
+//**************job options for detector simulation******************
+#include "$BESSIMROOT/share/G4Svc_BesSim.txt"
+G4Svc.FADSMacro = "run.mac";
+
+//configure for calibration constants
+#include "$CALIBSVCROOT/share/calibConfig_sim.txt"
+
+// run ID
+RealizationSvc.RunIdList = {-9989};
+
+//#include "$ROOTIOROOT/share/jobOptions_Digi2Root_MC_MDC.txt"
+#include "$ROOTIOROOT/share/jobOptions_Digi2Root.txt"
+RootCnvSvc.digiRootOutputFile = "output.rtraw";
+
+
+// OUTPUT PRINTOUT LEVEL
+// Set output level threshold (2=DEBUG, 3=INFO, 4=WARNING, 5=ERROR, 6=FATAL )
+MessageSvc.OutputLevel  = 5;
+
+// Number of events to be processed (default is 10)
+ApplicationMgr.EvtMax = 50000;

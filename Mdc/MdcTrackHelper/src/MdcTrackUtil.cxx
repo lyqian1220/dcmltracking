@@ -498,7 +498,7 @@ void MdcTrackUtil::getNHitOnRecMdcTrack(
 /// get turn id of tracks
 bool MdcTrackUtil::getTurnId(std::map<unsigned int, int> &turnIds, std::map<unsigned int, float> &scaledFltLens) const
 {
-  bool debug = true;
+  bool debug = false;
 
   IDataProviderSvc *eventSvc;
   StatusCode sc = Gaudi::svcLocator()->service("EventDataSvc", eventSvc);
@@ -566,6 +566,7 @@ bool MdcTrackUtil::getTurnId(std::map<unsigned int, int> &turnIds, std::map<unsi
       double L0 = 2 * M_PI * rho;                       // flight length of one turn (cm)
       double L0_2D = L0/sqrt(1+tanl*tanl);
       double scaledFltLen = (fltLen / L0_2D) + (turnId - 1); // flight length ratio to one turn, corrected with nTurn
+      // if is the min drift distance
       scaledFltLens[gid] = scaledFltLen;
 
       if (scaledFltLen>8) continue;
