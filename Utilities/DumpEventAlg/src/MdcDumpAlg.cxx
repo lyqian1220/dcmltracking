@@ -332,7 +332,7 @@ bool MdcDumpAlg::openCsvFile()
         std::cout << "iEvent " << iEvent << " maxBatchSize " << maxBatchSize << std::endl;
     }
 
-    csvFile << "run,event,trackIndex,pid,isSignal,gid,layer,wire,localLayer,sLayer,rawDriftDist,rawDriftDistErr,turnId,scaledFltLen,charge"
+    csvFile << "run,event,trackIndex,pid,isSignal,gid,layer,wire,localLayer,sLayer,rawDriftDist,rawDriftDistErr,turnId,scaledFltLen,charge,"
               << "middleX,middleY,posX,posY,posZ,momX,momY,momZ,initialPosX,initialPosY,initialPosZ,initialMomX,initialMomY,initialMomZ" << std::endl;
 
     iFile++;
