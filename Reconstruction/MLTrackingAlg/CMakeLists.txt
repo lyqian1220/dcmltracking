@@ -16,7 +16,7 @@ include_directories(${Python_INCLUDE_DIRS} ${NumPy_INCLUDE_DIRS})
 boss_add_module(MLTrackingAlg
     SOURCES
         src/MLTrackingAlgBase.cxx
-        src/MLTrackingAlg.cxx
+        #src/MLTrackingAlg.cxx
         src/MLTrackReader.cxx
         #src/cpp_infer_demo.cpp
         #src/onnx/custom_ops.cc

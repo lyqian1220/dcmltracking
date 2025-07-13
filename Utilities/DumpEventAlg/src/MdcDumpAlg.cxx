@@ -187,28 +187,23 @@ StatusCode MdcDumpAlg::execute()
     MdcDigiVec mdcDigiVec = rawDataProviderSvc->getMdcDigiVec();
     std::sort(mdcDigiVec.begin(), mdcDigiVec.end(), std::bind(compareDigiId, std::placeholders::_1, std::placeholders::_2, mdcGeomSvc));
 
-    //Create track index map
     std::map<int, int> old2new;
     int trackNewId =1;
-    for (const MdcDigi* digi : mdcDigiVec)
-    {
-        int oldIdx = digi->getTrackIndex();
-        if(oldIdx<0) continue;
-        int adjIdx = oldIdx > 1000 ? oldIdx - 1000 : oldIdx;
-        auto it = old2new.find(adjIdx);
-        if (it == old2new.end()) {
-            old2new.emplace(adjIdx,trackNewId);
-            ++trackNewId;
-        }
-    }
-
     for (const MdcDigi* digi : mdcDigiVec)
     {
         int trackIndex = digi->getTrackIndex();
         int trackId = 0; // 0 for noise, signal start from 1
         if(trackIndex>=0)
         {
-            trackId = old2new.at(trackIndex > 1000 ? trackIndex - 1000 : trackIndex);
+            int adjIdx = trackIndex >= 1000 ? trackIndex - 999: trackIndex+1;
+            auto it = old2new.find(adjIdx);
+            //Add to track index map
+            if (it == old2new.end()) {
+                old2new.emplace(adjIdx,trackNewId);
+                ++trackNewId;
+            }
+            trackId = old2new.at(adjIdx);
+            std::cout<<" trackIndex "<<trackIndex<<" adjIdx "<<adjIdx<<" trackId "<<trackId<<std::endl;
         }
         unsigned layer = MdcID::layer(digi->identify());
         unsigned wire = MdcID::wire(digi->identify());

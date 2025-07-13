@@ -587,7 +587,7 @@ bool MdcTrackUtil::getTurnId(std::map<unsigned int, int> &turnIds, std::map<unsi
         // std::cout<<"L0 "<<L0<<" pt "<<mom2D.Perp()<<" L0_2D "<<L0_2D<<std::endl;
         std::cout << "pid " << hit->getCurrentTrackPID()<< " se "<< hit->getIsSecondary()
                   << " layer " << layer << " wire " << wire
-                  << " inout " << inOrOut << " turnId " << turnId 
+                  << " inout " << inOrOut << " turnId " << turnId
                   << " fltLen " << fltLen
                   << " scaled flt " << scaledFltLen << '\n';
       }
