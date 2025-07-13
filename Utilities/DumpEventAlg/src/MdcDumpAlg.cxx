@@ -203,7 +203,6 @@ StatusCode MdcDumpAlg::execute()
                 ++trackNewId;
             }
             trackId = old2new.at(adjIdx);
-            std::cout<<" trackIndex "<<trackIndex<<" adjIdx "<<adjIdx<<" trackId "<<trackId<<std::endl;
         }
         unsigned layer = MdcID::layer(digi->identify());
         unsigned wire = MdcID::wire(digi->identify());
