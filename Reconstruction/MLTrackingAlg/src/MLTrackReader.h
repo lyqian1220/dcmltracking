@@ -23,10 +23,11 @@ private:
     int evtMax;
     int iEvent{0};
 
-    std::map<long, Tracks> trackMap;                           // eventId, map of recTrackId and track, <eventId, vector of Track>
-    std::map<long, Tracks>::iterator trackMapIter;             // iterator for track map
-    std::map<long, std::map<int, Hits>> hitsMap;               // eventId, map of recTrackId and hits
-    std::map<long, std::map<int, Hits>>::iterator hitsMapIter; // iterator for hits map, <eventId, <trackId,Hits>>
+    std::map<std::pair<int, int>, Tracks> trackMap; // <run,eventId>, map of recTrackId and track, <<run,eventId>, vector of Track>
+    std::map<std::pair<int, int>, Tracks>::iterator trackMapIter; // iterator for track map
+
+    std::map<std::pair<int, int>, std::map<int, Hits>> hitsMap; // <run,eventId>, map of recTrackId and hits
+    std::map<std::pair<int, int>, std::map<int, Hits>>::iterator hitsMapIter; //iterator for hits map
 
     void readHitsFromCSV(const std::string filename);   // read hits from csv file
     void readTracksFromCSV(const std::string filename); // read tracks from csv file

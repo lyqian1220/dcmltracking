@@ -31,7 +31,6 @@ public:
         int gid;
         double driftDist;
         double driftDistErr;
-        double TDC;
         double posZ;
     };
 

@@ -89,11 +89,8 @@ StatusCode MLTrackReader::execute()
     {
         return StatusCode::FAILURE;
     }
-
-    long evt_label = static_cast<long>(abs(eventHeader->runNumber())) * 1000000LL +
-                     static_cast<long>(abs(eventHeader->eventNumber()));
-
-    /// Get the current event from the event map read from csv files
+    
+    std::pair<int, int> evt_label(abs(eventHeader->runNumber()), eventHeader->eventNumber());
     trackMapIter = trackMap.find(evt_label);
     hitsMapIter = hitsMap.find(evt_label);
 
@@ -119,8 +116,9 @@ StatusCode MLTrackReader::execute()
     {
         if (iEvent < evtMax)
         {
-            std::cout << "MLTrackReader execute() - Event not found in maps (evt_label="
-                      << evt_label << "). Skipping..." << std::endl;
+            std::cout << "MLTrackReader execute() - Event not found in maps (Run: " 
+              << evt_label.first << ", Event: " << evt_label.second << "). Skipping..." 
+              << std::endl;
             return StatusCode::SUCCESS;
         }
         std::cerr << "MLTrackReader execute() - No more events to process." << std::endl;
@@ -162,15 +160,8 @@ void MLTrackReader::readTracksFromCSV(const std::string fileName)
             }
 
             // data: run,event,t_event,t_particle,rec_trackIndex,purity,efficiency,nHitsRecOnMcParticle,nHitsOnMcParticle,allHitsRec,track,beta_sel,momx,momy,momz,posx,posy,posz,charge
-            // set Track(recTrackId, nHits, momX, momY, momZ, posX, posY, posZ, charge);
-            // int runNumber = std::stoi(row[0]);
-            // long eventNumber = static_cast<long>(std::stoi(row[2]));
-            // int runNumber = 9989;
-            // long eventNumber = static_cast<long>(std::stoi(row[1]));
-            // long evt_label = eventNumber * 1000000LL + runNumber;
-            long t_event = static_cast<long>(std::stoi(row[1]));
-            long run = static_cast<long>(9989);
-            long evt_label = run * 1000000LL + t_event;
+            
+            std::pair<int, int> evt_label(9989, std::stoi(row[1])); // Assuming row[0] is runNumber, row[1] is eventNumber
 
             int recTrackId = std::stoi(row[9]);
             Track track = {
@@ -205,21 +196,22 @@ void MLTrackReader::readTracksFromCSV(const std::string fileName)
         std::cout << "===read tracks map===" << std::endl;
         for (auto &outerPair : trackMap)
         {
-            long eventId = outerPair.first;
+            // long eventId = outerPair.first;
+            const std::pair<int, int>& evt_label = outerPair.first;
             const Tracks &tracks = outerPair.second;
 
             for (const Track &track : tracks)
             {
-                std::cout << "Event: " << eventId
-                          << ", Track ID: " << track.recTrackId
-                          << ", momX=" << track.momX
-                          << ", momY=" << track.momY
-                          << ", momZ=" << track.momZ
-                          << ", posX=" << track.posX
-                          << ", posY=" << track.posY
-                          << ", posZ=" << track.posZ
-                          << ", charge=" << track.charge
-                          << std::endl;
+                std::cout << "Run: " << evt_label.first << ", Event: " << evt_label.second
+                  << ", Track ID: " << track.recTrackId
+                  << ", momX=" << track.momX
+                  << ", momY=" << track.momY
+                  << ", momZ=" << track.momZ
+                  << ", posX=" << track.posX
+                  << ", posY=" << track.posY
+                  << ", posZ=" << track.posZ
+                  << ", charge=" << track.charge
+                  << std::endl;
             }
         }
     }
@@ -254,14 +246,8 @@ void MLTrackReader::readHitsFromCSV(const std::string fileName)
 
             // Data: run,event,t_event,t_particle,t_trackIndex,recTrackId,if_cond,p_beta,if_rec,p_momx,p_momy,p_momz,p_posx,p_posy,p_posz,
             // p_charge,t_gid,t_middle_x,t_middle_y,t_rawdriftDist,t_rawD    riftDistErr,t_tdc,p_ccoords_0,p_ccoords_1,p_ccoords_2
-            // int runNumber = std::stoi(row[0]);
-            // long eventNumber = static_cast<long>(std::stoi(row[2]));
-            // int runNumber = 9989;
-            // long eventNumber = static_cast<long>(std::stoi(row[1]));
-            // long evt_label = eventNumber * 1000000LL + runNumber;
-            long t_event = static_cast<long>(std::stoi(row[1]));
-            long run = static_cast<long>(9989);
-            long evt_label = run * 1000000LL + t_event;
+            
+            std::pair<int, int> evt_label(9989, std::stoi(row[1])); 
 
             if (1 == std::stoi(row[7])) // ifRec == 1
             {
@@ -271,7 +257,6 @@ void MLTrackReader::readHitsFromCSV(const std::string fileName)
                     std::stoi(row[15]), // gid
                     std::stod(row[18]), // driftDist
                     std::stod(row[19]), // driftDistErr
-                    std::stod(row[20]), // TDC
                     std::stod(row[13])  // posZ
                 };
                 hitsMap[evt_label][recTrackId].push_back(hit);
@@ -296,7 +281,7 @@ void MLTrackReader::readHitsFromCSV(const std::string fileName)
         std::cout << "===read hits map===" << std::endl;
         for (auto &outerPair : hitsMap)
         {
-            long eventId = outerPair.first;
+            const std::pair<int, int>& evt_label = outerPair.first;
             const std::map<int, Hits> &innerMap = outerPair.second;
             for (auto &innerPair : innerMap)
             {
@@ -304,13 +289,13 @@ void MLTrackReader::readHitsFromCSV(const std::string fileName)
                 const Hits &hits = innerPair.second;
                 for (const Hit &hit : hits)
                 {
-                    cout << "Event: " << eventId << ", Track ID: " << recTrackId
-                         << ", gid=" << hit.gid
-                         << ", driftDist=" << hit.driftDist
-                         << ", driftDistErr=" << hit.driftDistErr
-                         << ", TDC=" << hit.TDC
-                         << ", posZ=" << hit.posZ
-                         << endl;
+                    std::cout << "Run: " << evt_label.first << ", Event: " << evt_label.second 
+                      << ", Track ID: " << recTrackId
+                      << ", gid=" << hit.gid
+                      << ", driftDist=" << hit.driftDist
+                      << ", driftDistErr=" << hit.driftDistErr
+                      << ", posZ=" << hit.posZ
+                      << std::endl;
                 }
             }
         }

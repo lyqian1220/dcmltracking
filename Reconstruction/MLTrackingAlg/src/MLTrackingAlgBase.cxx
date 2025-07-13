@@ -78,14 +78,14 @@ StatusCode MLTrackingAlgBase::execute()
     }
 
     /// Get EventHeader
-    SmartDataPtr<Event::EventHeader> eventHeader(eventSvc(), "/Event/EventHeader");
-    if (!eventHeader)
+    SmartDataPtr<Event::EventHeader> cureventHeader(eventSvc(), "/Event/EventHeader");
+    if (!cureventHeader)
     {
         log << MSG::WARNING << "Could not find Event Header" << endmsg;
     }
     else
     {
-        eventHeader = eventHeader;
+        eventHeader = cureventHeader;
         log << MSG::INFO << " Run " << eventHeader->runNumber()
             << " Event " << eventHeader->eventNumber() << endmsg;
     }
