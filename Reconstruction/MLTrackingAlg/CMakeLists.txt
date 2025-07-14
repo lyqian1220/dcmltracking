@@ -16,9 +16,9 @@ include_directories(${Python_INCLUDE_DIRS} ${NumPy_INCLUDE_DIRS})
 boss_add_module(MLTrackingAlg
     SOURCES
         src/MLTrackingAlgBase.cxx
-        #src/MLTrackingAlg.cxx
+        src/MLTrackingAlg.cxx
         src/MLTrackReader.cxx
-        #src/cpp_infer_demo.cpp
+        src/cpp_infer_demo.cpp
         #src/onnx/custom_ops.cc
         #src/onnx/example.cc
     LINK
@@ -36,13 +36,13 @@ boss_add_module(MLTrackingAlg
         ${Python_LIBRARIES}
 )
 
-#add_executable(cpp_infer_demo src/cpp_infer_demo.cpp)
-#target_link_libraries(cpp_infer_demo ${Python_LIBRARIES})
+add_executable(cpp_infer_demo src/cpp_infer_demo.cpp)
+target_link_libraries(cpp_infer_demo ${Python_LIBRARIES})
 
-#install(TARGETS cpp_infer_demo
-#    DESTINATION bin
-#)
-#
+install(TARGETS cpp_infer_demo
+    DESTINATION bin
+)
+
 ### Set ONNXRuntime paths
 #set(CMAKE_CXX_STANDARD 17)
 #list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
