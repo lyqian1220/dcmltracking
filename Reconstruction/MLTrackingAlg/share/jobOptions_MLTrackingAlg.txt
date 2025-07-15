@@ -1,6 +1,7 @@
 #include "$RAWDATAPROVIDERSVCROOT/share/jobOptions_RawDataProviderSvc.txt"
 #include "$MDCCALIBFUNSVCROOT/share/job_MdcCalibFunSvc.txt"
 
-ApplicationMgr.ExtSvc += { "MdcGeomSvc" };
-ApplicationMgr.DLLs += { "MLTrackingAlg", "MdcGeomSvc" };
+ApplicationMgr.ExtSvc += { "MdcGeomSvc" ,"BesTimerSvc"};
+
+ApplicationMgr.DLLs += { "MLTrackingAlg" };
 ApplicationMgr.TopAlg += { "MLTrackingAlg" };

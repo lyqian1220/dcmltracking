@@ -1,9 +1,11 @@
 #include "$ROOTIOROOT/share/jobOptions_ReadRoot.txt"
 #include "$OFFLINEEVENTLOOPMGRROOT/share/OfflineEventLoopMgr_Option.txt"
+//#include "$BESEVENTMIXERROOT/share/jobOptions_EventMixer_rec.txt" // open when need mix background
 #include "$DETVERSVCROOT/share/joboptions_DetVerSvc.txt"
 #include "$CALIBSVCROOT/share/job-CalibData.txt"
 #include "$MAGNETICFIELDROOT/share/MagneticField.txt"
-#include "$T0DUMMYROOT/share/job_T0Dummy.txt"
+#include "$T0DUMMYROOT/share/job_T0Dummy.txt" // use truth event start time
+//#include "$ESTIMEALGROOT/share/job_EsTimeAlg.txt"
 // PAT+TSF+HOUGH method for MDC reconstruction
 //#include "$MDCHOUGHFINDERROOT/share/jobOptions_MdcPatTsfHoughRec.txt"
 #include "$MLTRACKINGALGROOT/share/jobOptions_MLTrackingAlg.txt"
@@ -26,4 +28,4 @@
 EventCnvSvc.digiRootInputFile ={ "input.rtraw"};
 EventCnvSvc.digiRootOutputFile ="output.rec";
 MessageSvc.OutputLevel = 5;
-ApplicationMgr.EvtMax = -1;
+ApplicationMgr.EvtMax = 10;

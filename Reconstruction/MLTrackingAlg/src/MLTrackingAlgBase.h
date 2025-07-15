@@ -31,7 +31,14 @@ public:
         int gid;
         double driftDist;
         double driftDistErr;
+        double momX;
+        double momY;
+        double momZ;
+        double posX;
+        double posY;
         double posZ;
+        int charge;
+        double beta;
     };
 
     typedef std::vector<Hit> Hits; // vector of hits

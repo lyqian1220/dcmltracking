@@ -42,13 +42,6 @@ MdcDumpAlg::MdcDumpAlg(const std::string &name, ISvcLocator *pSvcLocator) : Algo
     declareProperty("maxBatchSize", maxBatchSize = 50000);
 }
 
-bool compareDigiId(MdcDigi *digi1, MdcDigi *digi2, IMdcGeomSvc *mdcGeomSvc)
-{
-    int gid1 = mdcGeomSvc->Wire(MdcID::layer(digi1->identify()), MdcID::wire(digi1->identify()))->Id();
-    int gid2 = mdcGeomSvc->Wire(MdcID::layer(digi2->identify()), MdcID::wire(digi2->identify()))->Id();
-    return gid1 < gid2;
-}
-
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *
 StatusCode MdcDumpAlg::initialize()
 {
@@ -185,7 +178,9 @@ StatusCode MdcDumpAlg::execute()
 
     /// Get MdcDigiCol
     MdcDigiVec mdcDigiVec = rawDataProviderSvc->getMdcDigiVec();
-    std::sort(mdcDigiVec.begin(), mdcDigiVec.end(), std::bind(compareDigiId, std::placeholders::_1, std::placeholders::_2, mdcGeomSvc));
+
+    // sort MdcDigiVec by gid
+    MdcTrackUtil::instance()->sortMdcDigiVec(mdcDigiVec);
 
     std::map<int, int> old2new;
     int newId = 1;

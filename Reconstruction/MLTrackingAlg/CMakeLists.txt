@@ -18,16 +18,18 @@ boss_add_module(MLTrackingAlg
         src/MLTrackingAlgBase.cxx
         src/MLTrackingAlg.cxx
         src/MLTrackReader.cxx
-        src/cpp_infer_demo.cpp
+        src/cpp_infer_demo.cxx
         #src/onnx/custom_ops.cc
         #src/onnx/example.cc
     LINK
+        BesTimerSvcLib
         EventModel
         Gaudi::GaudiKernel
         McTruth
         MdcCalibFunSvcLib
         MdcGeomSvcLib
         MdcRecEvent
+        MdcTrackHelper
         RawEvent
         RawDataProviderSvcLib
         RawEvent
@@ -36,7 +38,7 @@ boss_add_module(MLTrackingAlg
         ${Python_LIBRARIES}
 )
 
-add_executable(cpp_infer_demo src/cpp_infer_demo.cpp)
+add_executable(cpp_infer_demo src/cpp_infer_demo.cxx)
 target_link_libraries(cpp_infer_demo ${Python_LIBRARIES})
 
 install(TARGETS cpp_infer_demo
