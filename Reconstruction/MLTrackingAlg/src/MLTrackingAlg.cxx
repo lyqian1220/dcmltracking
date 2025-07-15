@@ -322,7 +322,9 @@ void MLTrackingAlg::inference()
         int nNoise = 0;
         if (beta < betaThreshold)
         {
-            std::cout<<"Skip noise hit with recTrackId: " << static_cast<int>(result[idx + 0]) << ", beta: " << beta << std::endl;
+            if(debug){
+            std::cout<<"Skip noise hit beta: " << beta << std::endl;
+            }
             continue; // Skip noise hits
         }
         if(debug)

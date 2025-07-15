@@ -10,12 +10,14 @@ int main()
 
     Py_Initialize();
 
-    // 只用虚拟环境的 site-packages
-    PyRun_SimpleString("import os");
-    PyRun_SimpleString("import sys");
-    PyRun_SimpleString("site_packages = os.environ.get('MLTRACKINGENVROOT', '') + '/lib/python3.11/site-packages/'");
-    PyRun_SimpleString("sys.path = [site_packages] + sys.path");
-    PyRun_SimpleString("sys.path.insert(0, os.environ.get('MLTRACKINGALGROOT','') +'/src/')");
+    std::string pythonEnvPath = "/path/to/your/python/env"; //FIXME before use
+    std::string modelSrcPath = "/path/to/your/model/src"; //FIXME before use
+
+    std::string pythonCode = "import os; import sys; "
+                         "site_packages = '" + pythonEnvPath + "'; "
+                         "sys.path = [site_packages] + sys.path; "
+                         "sys.path.insert(0,'" + modelSrcPath + "');";
+    PyRun_SimpleString(pythonCode.c_str());
     PyRun_SimpleString("print('sys.path:', sys.path)");
 
     import_array();
