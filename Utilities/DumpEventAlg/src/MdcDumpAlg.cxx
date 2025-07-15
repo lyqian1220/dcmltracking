@@ -42,7 +42,7 @@ MdcDumpAlg::MdcDumpAlg(const std::string &name, ISvcLocator *pSvcLocator) : Algo
     declareProperty("maxBatchSize", maxBatchSize = 50000);
 }
 
-bool compareDigiId(MdcDigi *digi1, MdcDigi *digi2, IMdcGeomSvc* mdcGeomSvc)
+bool compareDigiId(MdcDigi *digi1, MdcDigi *digi2, IMdcGeomSvc *mdcGeomSvc)
 {
     int gid1 = mdcGeomSvc->Wire(MdcID::layer(digi1->identify()), MdcID::wire(digi1->identify()))->Id();
     int gid2 = mdcGeomSvc->Wire(MdcID::layer(digi2->identify()), MdcID::wire(digi2->identify()))->Id();
@@ -54,7 +54,6 @@ StatusCode MdcDumpAlg::initialize()
 {
     MsgStream log(msgSvc(), name());
     log << MSG::INFO << "in initialize()" << endmsg;
-
 
     /// Get RawDataProviderSvc
     StatusCode sc = service("RawDataProviderSvc", rawDataProviderSvc);
@@ -97,7 +96,8 @@ StatusCode MdcDumpAlg::execute()
     }
 
     /// Get MdcTrackUtil
-    if (nullptr == mdcTrackUtil){
+    if (nullptr == mdcTrackUtil)
+    {
         mdcTrackUtil = MdcTrackUtil::instance();
     }
 
@@ -179,8 +179,8 @@ StatusCode MdcDumpAlg::execute()
     } // end of loop over MdcMcHitCol
 
     /// Get turnId Map
-    std::map<unsigned int, int> turnIdMap; // global wire id(gid) vs turnId map
-    std::map<unsigned int, float> scaledFltLenMap;// scaled flight length according to one turn's flight length
+    std::map<unsigned int, int> turnIdMap;         // global wire id(gid) vs turnId map
+    std::map<unsigned int, float> scaledFltLenMap; // scaled flight length according to one turn's flight length
     mdcTrackUtil->getTurnId(turnIdMap, scaledFltLenMap);
 
     /// Get MdcDigiCol
@@ -188,34 +188,37 @@ StatusCode MdcDumpAlg::execute()
     std::sort(mdcDigiVec.begin(), mdcDigiVec.end(), std::bind(compareDigiId, std::placeholders::_1, std::placeholders::_2, mdcGeomSvc));
 
     std::map<int, int> old2new;
-    int trackNewId =1;
-    for (const MdcDigi* digi : mdcDigiVec)
+    int newId = 1;
+    for (const MdcDigi *digi : mdcDigiVec)
     {
+        int adjustedTrackId = 0; // Adjusted track index for output, 0 is noise, signal starts from 1
         int trackIndex = digi->getTrackIndex();
-        int trackId = 0; // 0 for noise, signal start from 1
-        if(trackIndex>=0)
+        int oldId = 0; // 0 for noise, signal start from 1
+        if (trackIndex >= 0)
         {
-            int adjIdx = trackIndex >= 1000 ? trackIndex - 999: trackIndex+1;
-            auto it = old2new.find(adjIdx);
-            //Add to track index map
-            if (it == old2new.end()) {
-                old2new.emplace(adjIdx,trackNewId);
-                ++trackNewId;
+            trackIndex = (trackIndex >= 1000) ? (trackIndex - 1000) : trackIndex;
+            int oldId = trackIndex + 1; // Adjust index to start from 1
+            auto it = old2new.find(oldId);
+            // Add to track index map
+            if (it == old2new.end())
+            {
+                old2new.emplace(oldId, newId);
+                ++newId;
             }
-            trackId = old2new.at(adjIdx);
+            adjustedTrackId = old2new.at(oldId);
         }
         unsigned layer = MdcID::layer(digi->identify());
         unsigned wire = MdcID::wire(digi->identify());
         int gid = mdcGeomSvc->Wire(layer, wire)->Id();
-        int sLayer = (int) layer/4;
-        int localLayer = (int) layer % 4;
+        int sLayer = (int)layer / 4;
+        int localLayer = (int)layer % 4;
         double T0Walk = mdcCalibFunSvc->getT0(layer, wire) + mdcCalibFunSvc->getTimeWalk(layer, digi->getChargeChannel());
         double rawDriftTime = RawDataUtil::MdcTime(digi->getTimeChannel()) - t0 - T0Walk;
         double rawDriftDist = mdcCalibFunSvc->driftTimeToDist(rawDriftTime, layer, wire, 0, 0) / 10.; // mm to cm
-        int lrCalib = 2;                                                                                // lr unknown
+        int lrCalib = 2;                                                                              // lr unknown
         int adc = digi->getChargeChannel();
         double rawDriftDistErr = 0.1 * mdcCalibFunSvc->getSigma(layer, lrCalib, rawDriftDist * 10., 0, 0, 0., adc); // Calib special resolution mm -> cm
-        int turnId = -1;
+        int turnId = -999;
         if (turnIdMap.find(gid) != turnIdMap.end())
         {
             turnId = turnIdMap[gid];
@@ -237,6 +240,7 @@ StatusCode MdcDumpAlg::execute()
         double momX = -999;
         double momY = -999;
         double momZ = -999;
+        int lrAmbig = -999;
         int charge = -999;
         int isSecondary = 1;
         // get MdcMcHit from hit map
@@ -245,10 +249,18 @@ StatusCode MdcDumpAlg::execute()
             const MdcMcHit *mcHit = mdcMcHitMap[gid];
             PID = mcHit->getCurrentTrackPID();
             isSecondary = mcHit->getIsSecondary();
-            const HepPDT::ParticleData* particle = particleDataTable->particle(fabs(PID));
-            if (particle) {
-                charge = particle->charge() * fabs(PID)/PID;
-            }else{
+            if (trackIndex < 0 || isSecondary)
+            {
+                continue; // skip noise mixed and secondary hits
+            }
+            lrAmbig = mcHit->getPositionFlag();
+            const HepPDT::ParticleData *particle = particleDataTable->particle(fabs(PID));
+            if (particle)
+            {
+                charge = particle->charge() * fabs(PID) / PID;
+            }
+            else
+            {
                 std::cout << "particle of PID " << PID << " is not found" << std::endl;
             }
             posX = mcHit->getPositionX() / 10.; // cm
@@ -259,10 +271,10 @@ StatusCode MdcDumpAlg::execute()
             momZ = mcHit->getMomentumZ() / 1000.;
         }
 
-        int isSignal = 0;
-        if (trackIndex >= 0 && (0==isSecondary))
+        bool isSignal = false; // Flag to indicate if the track is a signal track
+        if (trackIndex >= 0 && (0 == isSecondary))
         {
-            isSignal = 1;
+            isSignal = true;
         }
 
         double initialPosX = -999;
@@ -271,7 +283,7 @@ StatusCode MdcDumpAlg::execute()
         double initialMomX = -999;
         double initialMomY = -999;
         double initialMomZ = -999;
-        if (mcParticleMap.find(trackIndex) != mcParticleMap.end())
+        if ((mcParticleMap.find(trackIndex) != mcParticleMap.end()) && isSignal)
         {
             initialPosX = mcParticleMap[trackIndex][0];
             initialPosY = mcParticleMap[trackIndex][1];
@@ -284,9 +296,7 @@ StatusCode MdcDumpAlg::execute()
         csvFile
             << run << ","
             << evt << ","
-            << trackId<< ","
-            << PID << ","
-            << isSignal << ","
+            << adjustedTrackId << ","
             << gid << ","
             << layer << ","
             << wire << ","
@@ -294,11 +304,14 @@ StatusCode MdcDumpAlg::execute()
             << sLayer << ","
             << rawDriftDist << ","
             << rawDriftDistErr << ","
-            << turnId << ","
-            << scaledFltLen << ","
-            << charge << ","
             << middleX << ","
             << middleY << ","
+            << isSignal << ","
+            << PID << ","
+            << charge << ","
+            << turnId << ","
+            << scaledFltLen << ","
+            << lrAmbig << ","
             << posX << ","
             << posY << ","
             << posZ << ","
@@ -343,8 +356,9 @@ bool MdcDumpAlg::openCsvFile()
         std::cout << "iEvent " << iEvent << " maxBatchSize " << maxBatchSize << std::endl;
     }
 
-    csvFile << "run,event,trackIndex,pid,isSignal,gid,layer,wire,localLayer,sLayer,rawDriftDist,rawDriftDistErr,turnId,scaledFltLen,charge,"
-              << "middleX,middleY,posX,posY,posZ,momX,momY,momZ,initialPosX,initialPosY,initialPosZ,initialMomX,initialMomY,initialMomZ" << std::endl;
+    csvFile << "run,event,trackIndex,gid,layer,wire,localLayer,sLayer,rawDriftDist,rawDriftDistErr,middleX,middleY,"
+            << "isSignal,PID,charge,turnId,scaledFltLen,lrAmbig,"
+            << "posX,posY,posZ,momX,momY,momZ,initialPosX,initialPosY,initialPosZ,initialMomX,initialMomY,initialMomZ" << std::endl;
 
     iFile++;
     return true;
@@ -378,4 +392,3 @@ StatusCode MdcDumpAlg::initializeMdcGeomSvc()
     isMdcGeomSvcNotInit = false; // Set the flag to false after initialization
     return StatusCode::SUCCESS;
 }
-
