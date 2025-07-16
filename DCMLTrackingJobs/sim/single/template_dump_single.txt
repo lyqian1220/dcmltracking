@@ -16,10 +16,10 @@ BesRndmGenSvc.RndmSeed = SEED;
 MessageSvc.OutputLevel = 5;
 
 //ROOT input data file
-EventCnvSvc.digiRootInputFile = {"INPUTDIR/single_PARTICLENAME.rtraw"};
+EventCnvSvc.digiRootInputFile = {"INPUTDIR/single_PARTICLENAME_FILEID.rtraw"};
 
 //ROOT output data file
-EventCnvSvc.digiRootOutputFile ="OUTPUTDIR/single_mixed_PARTICLENAME.rtraw";
+EventCnvSvc.digiRootOutputFile ="OUTPUTDIR/single_mixed_PARTICLENAME_FILEID.rtraw";
 
 //Number of events to be processed (default is 10)
 ApplicationMgr.EvtMax = EVTMAX;

@@ -28,7 +28,7 @@ G4Svc.FADSMacro = "run.mac";
 RealizationSvc.RunIdList = {-9989};
 
 #include "$ROOTIOROOT/share/jobOptions_Digi2Root_MC_MDC.txt"
-RootCnvSvc.digiRootOutputFile = "OUTPUTDIR/single_PARTICLENAME.rtraw";
+RootCnvSvc.digiRootOutputFile = "OUTPUTDIR/single_PARTICLENAME_FILEID.rtraw";
 
 
 // OUTPUT PRINTOUT LEVEL
@@ -37,4 +37,3 @@ MessageSvc.OutputLevel  = 5;
 
 // Number of events to be processed (default is 10)
 ApplicationMgr.EvtMax = EVTMAX;
-

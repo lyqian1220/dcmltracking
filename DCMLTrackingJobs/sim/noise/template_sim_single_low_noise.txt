@@ -25,7 +25,7 @@ G4Svc.FADSMacro = "run.mac";
 #include "$CALIBSVCROOT/share/calibConfig_sim.txt"
 
 // Low noise level run IDs
-RealizationSvc.RunIdList = {-55720,0,-55800};
+RealizationSvc.RunIdList = {-55780,0,-55800};
 
 #include "$ROOTIOROOT/share/jobOptions_Digi2Root_MC_MDC.txt"
 RootCnvSvc.digiRootOutputFile = "OUTPUTDIR/single_PARTICLENAME.rtraw";
