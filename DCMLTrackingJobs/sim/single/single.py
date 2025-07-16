@@ -24,13 +24,12 @@ def generate_sim_job(base_output_dir, total_data_set, dataset_division, max_even
     # 创建目录结构
     splits = ["train", "validation", "test"]
     for split, events in zip(splits, [train_events, validation_events, test_events]):
-        sim_output_dir = os.path.join(base_output_dir, split, "sim")
-        os.makedirs(sim_output_dir, exist_ok=True)
+        os.makedirs(base_output_dir, exist_ok=True)
 
         #copy generated files to the sim output directory
         current_dir = os.path.dirname(os.path.abspath(__file__))
         source_file = os.path.join(current_dir, "run.mac")
-        destination_file = os.path.join(sim_output_dir, "run.mac")
+        destination_file = os.path.join(base_output_dir, "run.mac")
         shutil.copy(source_file, destination_file)
 
         # 生成作业文件
@@ -45,7 +44,7 @@ def generate_sim_job(base_output_dir, total_data_set, dataset_division, max_even
         for script_id in range(num_scripts):
             for k in range(n_particles):
                 # 生成新的 job option 文件
-                sim_output_file = os.path.join(sim_output_dir, f"sim_{particle_names[k]}_{script_id}.txt")
+                sim_output_file = os.path.join(base_output_dir, f"sim_{particle_names[k]}_{script_id}.txt")
 
                 # 检查文件是否存在
                 if os.path.exists(sim_output_file) and not overwrite_all:
@@ -66,32 +65,14 @@ def generate_sim_job(base_output_dir, total_data_set, dataset_division, max_even
                 sim_content = sim_content.replace("SEED", str(seed))
                 sim_content = sim_content.replace("FILEID", str(script_id))
                 sim_content = sim_content.replace("EVTMAX", str(evt_max))
-                sim_content = sim_content.replace("OUTPUTDIR", sim_output_dir)
+                sim_content = sim_content.replace("OUTPUTDIR", base_output_dir)
 
                 with open(sim_output_file, "w") as f:
                     f.write(sim_content)
 
                 print(f"Generated: {sim_output_file}")
 
-                # 生成新的 dump job option 文件
-                dump_output_dir = os.path.join(base_output_dir, split)
-                dump_output_file = os.path.join(dump_output_dir, f"dump_{particle_names[k]}_{script_id}.txt")
-
-                dump_template_path = os.path.join(current_dir, "template_dump_single.txt")
-                with open(dump_template_path, "r") as f:
-                    dump_content = f.read()
-
-                dump_content = dump_content.replace("PARTICLENAME", particle_names[k])
-                dump_content = dump_content.replace("SEED", str(seed))
-                dump_content = dump_content.replace("FILEID", str(script_id))
-                dump_content = dump_content.replace("EVTMAX", str(-1))  # 使用 -1 表示处理所有事件
-                dump_content = dump_content.replace("INPUTDIR", sim_output_dir)
-                dump_content = dump_content.replace("OUTPUTDIR", dump_output_dir)
-
-                with open(dump_output_file, "w") as f:
-                    f.write(dump_content)
-
-                print(f"Generated: {dump_output_file}")
+    print("Job option files generated successfully.")
 
 if __name__ == "__main__":
     # 示例调用

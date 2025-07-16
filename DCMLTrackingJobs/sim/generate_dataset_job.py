@@ -60,7 +60,6 @@ def main():
     if total_event_number <= 0 or max_events_per_script <= 0:
         print("Error: total_event_number and max_events_per_script must be positive integers.")
         exit(1)
-    # Check dataset_division
 
     # Generate job option files for each particle and script
     generate_job_function(base_output_dir, total_event_number, dataset_division, max_events_per_script, args.overwrite_all)
