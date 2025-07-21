@@ -1,0 +1,2 @@
+add_subdirectory(MdcSim)
+add_subdirectory(BesSim)

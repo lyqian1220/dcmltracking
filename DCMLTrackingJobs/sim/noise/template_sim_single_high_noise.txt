@@ -1,0 +1,43 @@
+#include "$OFFLINEEVENTLOOPMGRROOT/share/OfflineEventLoopMgr_Option.txt"
+
+//*************job options for generator***************
+ApplicationMgr.DLLs += {"SingleParticleGun","BesServices"};
+ApplicationMgr.TopAlg += {"SingleParticleGun"};
+SingleParticleGun.PdgCode = PARTICLEPDG;
+SingleParticleGun.MinPt = 0.15;
+SingleParticleGun.MaxPt = 1.5;
+SingleParticleGun.MinTheta = 0.37638348;//0.93
+SingleParticleGun.MaxTheta = 2.7652092;//-0.93
+SingleParticleGun.ModePt = 3;//FixedMode = 1, GaussMode = 2,FlatMode  = 3
+SingleParticleGun.ModePhi = 3;
+SingleParticleGun.ModeTheta = 3;
+SingleParticleGun.Mode = 2;//EMode = 1, PtMode = 2
+
+//**************job options for random number************************
+BesRndmGenSvc.RndmSeed = SEED;
+
+//**************job options for detector simulation******************
+#include "$BESSIMROOT/share/G4Svc_BesSim.txt"
+G4Svc.BoostLab = false;
+G4Svc.FADSMacro = "run.mac";
+
+//configure for calibration constants
+#include "$CALIBSVCROOT/share/calibConfig_sim.txt"
+#include "$BESEVENTMIXERROOT/share/jobOptions_EventMixer_rec.txt"
+#include "$DETVERSVCROOT/share/joboptions_DetVerSvc.txt"
+#include "$CALIBSVCROOT/share/job-CalibData.txt"
+#include "$MAGNETICFIELDROOT/share/MagneticField.txt"
+#include "$T0DUMMYROOT/share/job_T0Dummy.txt"
+#include "$DUMPEVENTALGROOT/share/jobOptions_MdcDumpAlg.txt"
+  MdcDumpAlg.csvFileName="OUTPUTDIR/single_PARTICLENAME.csv";
+#include "$ROOTIOROOT/share/jobOptions_Digi2Root_MC_MDC.txt"
+#include "$CALIBSVCROOT/share/calibConfig_rec_mc.txt"
+
+// run ID
+RealizationSvc.RunIdList = {-55861,0,-55930};
+
+RootCnvSvc.digiRootOutputFile = "OUTPUTDIR/noise_mixed_PARTICLENAME_FILEID.rtraw";
+
+MessageSvc.OutputLevel  = 5;
+
+ApplicationMgr.EvtMax = EVTMAX;

@@ -14,12 +14,21 @@ Bhwide.SoftPhotonCut = 1E-5;
 
 #include "$BESSIMROOT/share/G4Svc_BesSim.txt"
 #include "$CALIBSVCROOT/share/calibConfig_sim.txt"
+#include "$BESEVENTMIXERROOT/share/jobOptions_EventMixer_rec.txt"
+#include "$DETVERSVCROOT/share/joboptions_DetVerSvc.txt"
+#include "$CALIBSVCROOT/share/job-CalibData.txt"
+#include "$MAGNETICFIELDROOT/share/MagneticField.txt"
+#include "$T0DUMMYROOT/share/job_T0Dummy.txt"
+#include "$DUMPEVENTALGROOT/share/jobOptions_MdcDumpAlg.txt"
+  MdcDumpAlg.csvFileName="OUTPUTDIR/single_PARTICLENAME.csv";
 #include "$ROOTIOROOT/share/jobOptions_Digi2Root_MC_MDC.txt"
+#include "$CALIBSVCROOT/share/calibConfig_rec_mc.txt"
 
-BesRndmGenSvc.RndmSeed = SEED;
-RealizationSvc.RunIdList = {-8093};
-RootCnvSvc.digiRootOutputFile = "OUTPUTDIR/bhabha_FILEID.rtraw";
+// run ID
+RealizationSvc.RunIdList = {-55780,0,-55800};
+
+RootCnvSvc.digiRootOutputFile = "OUTPUTDIR/bhabha_mixed_FILEID.rtraw";
+
 MessageSvc.OutputLevel  = 5;
+
 ApplicationMgr.EvtMax = EVTMAX;
-
-

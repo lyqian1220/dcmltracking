@@ -941,6 +941,20 @@ int MdcTrackUtil::tagSimilarByExtrapolate(RecMdcTrack *trk1, RecMdcTrack *trk2,
     return numSame;
 }
 
+
+bool MdcTrackUtil::compareDigiId(MdcDigi *digi1, MdcDigi *digi2)
+{
+    int gid1 = GetMdcGeomSvc()->Wire(MdcID::layer(digi1->identify()), MdcID::wire(digi1->identify()))->Id();
+    int gid2 = GetMdcGeomSvc()->Wire(MdcID::layer(digi2->identify()), MdcID::wire(digi2->identify()))->Id();
+    return gid1 < gid2;
+}
+
+void MdcTrackUtil::sortMdcDigiVec(std::vector<MdcDigi*>& mdcDigiVec) {
+    std::sort(mdcDigiVec.begin(), mdcDigiVec.end(), [util = MdcTrackUtil::instance()] (MdcDigi* digi1, MdcDigi* digi2) {
+        return util->compareDigiId(digi1, digi2);
+    });
+}
+
 IMdcCalibFunSvc *MdcTrackUtil::GetMdcCalibFunSvc()
 {
     if (nullptr == mdcCalibFunSvc)

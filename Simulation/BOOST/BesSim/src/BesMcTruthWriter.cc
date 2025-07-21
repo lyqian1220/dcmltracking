@@ -70,7 +70,7 @@ void BesMcTruthWriter::SaveMcTruth() {
   }
 
   SaveMcParticle();
-  SaveDecayMode();
+  //SaveDecayMode(); //yzhang FIXME 250716 for temp
   SaveMdcTruth();
   SaveTofTruth();
   SaveEmcTruth();
@@ -315,6 +315,7 @@ void BesMcTruthWriter::SaveDecayMode() {
     int dm[10] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     aDecayMode->putData( dm, 10 );
     StatusCode scDM = m_evtSvc->registerObject( "/Event/MC/DecayMode", aDecayMode );
+
     if ( scDM != StatusCode::SUCCESS ) G4cout << "Could not register DecayMode" << G4endl;
   }
 }
