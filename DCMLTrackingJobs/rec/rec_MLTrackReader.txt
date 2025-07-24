@@ -10,6 +10,7 @@ MLTrackReader.MLTrackFile = "tracks.csv";
 MLTrackReader.MLHitsFile = "hits.csv";
 
 #include "$TRKRECOROOT/share/jobOptions_MdcRungeKutta.txt"
+//#include "$GENFITROOT/share/share/jobOptions_GenfitAlg.txt"
 #include "$KALFITALGROOT/share/job_kalfit_numf_data.txt"
 #include "$MDCDEDXALGROOT/share/job_dedx_all.txt"
 #include "$TRKEXTALGROOT/share/TrkExtAlgOption.txt"
