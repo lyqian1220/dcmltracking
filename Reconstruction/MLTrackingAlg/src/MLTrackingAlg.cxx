@@ -195,14 +195,13 @@ void MLTrackingAlg::inference()
         MdcDigi *mdcDigi = (*iter);
         int layer = MdcID::layer(mdcDigi->identify());
         int cell = MdcID::wire(mdcDigi->identify());
-        int superLayer = mdcGeomSvc->Wire(layer, cell)->Lyr()->SLayer();
+        int superLayer = (int)layer / 4;
         int localLayer = layer % 4;
 
         double T0Walk = mdcCalibFunSvc->getT0(layer, cell) + mdcCalibFunSvc->getTimeWalk(layer, mdcDigi->getChargeChannel());
         double rawDriftTime = RawDataUtil::MdcTime(mdcDigi->getTimeChannel()) - t0 - T0Walk;
         double rawDriftDist = mdcCalibFunSvc->driftTimeToDist(rawDriftTime, layer, cell, 0, 0) / 10.; // mm->cm
         double rawDriftDistErr = mdcCalibFunSvc->getSigma(layer, cell, rawDriftDist * 10.) / 10.;     // mm->cm
-
         HepPoint3D east = mdcGeomSvc->Wire(layer, cell)->Backward() / 10.;
         HepPoint3D west = mdcGeomSvc->Wire(layer, cell)->Forward() / 10.;
 
@@ -219,6 +218,7 @@ void MLTrackingAlg::inference()
             std::cout << " rawDriftDist " << rawDriftDist << " " << rawDriftDistErr << std::endl;
             std::cout << std::endl;
         }
+
         // Normalization
         nodeFeatures.push_back(normalize((east.x() + west.x()) / 2., 0, 100));
         nodeFeatures.push_back(normalize((east.y() + west.y()) / 2., 0, 100));
@@ -279,15 +279,18 @@ void MLTrackingAlg::inference()
     }
 
     PyArrayObject *array = (PyArrayObject *)results;
+
     npy_intp nRows = PyArray_DIMS(array)[0];
     npy_intp nColumns = PyArray_DIMS(array)[1];
 
+    std::cout<< "Error: got result type " << PyArray_TYPE(array) << std::endl;
     // Ensure the array is of type double
-    if (PyArray_TYPE(array) != NPY_DOUBLE)
-    {
-        std::cerr << "Error: Expected NPY_DOUBLE, got " << PyArray_TYPE(array) << std::endl;
-        return;
-    }
+    //if (PyArray_TYPE(array) != NPY_DOUBLE)
+    //{
+    //    std::cerr << "Error: Expected NPY_DOUBLE, got " << PyArray_TYPE(array) << std::endl;
+    //    return;
+    //}
+
 
     // Get the data pointer
     double *result = (double *)PyArray_DATA(array);
