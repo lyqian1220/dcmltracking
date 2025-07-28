@@ -1,46 +1,47 @@
 #!/bin/bash
 
 # Base directory containing train, validation, test folders
-BASE_DIR="."
-
-# Dataset splits and their manual process counts
-declare -A PROCESS_COUNTS
-PROCESS_COUNTS["train"]=100      # Number of processes for train
-PROCESS_COUNTS["validation"]=25  # Number of processes for validation
-PROCESS_COUNTS["test"]=10        # Number of processes for test
+BASE_DIR="/sharefs/bes/lyqian1220/dataset/250727_mumu"
 
 # Dataset splits
 SPLITS=("train" "validation" "test")
 
-# Particle names (from your Python script)
-PARTICLES=("e-" "e+")
+# Particle names (需与生成的sim_xxx_*.txt中的粒子名一致)
+PARTICLES=("mu-" "mu+")  # 这里根据你的实际粒子名修改（原示例是mu-和mu+）
 
-# Iterate over each split
+# 遍历每个数据集目录
 for split in "${SPLITS[@]}"; do
-    SCRIPT_DIR="${BASE_DIR}/${split}/sim/scripts"
+    SCRIPT_DIR="${BASE_DIR}/${split}"
     
-    # Check if script directory exists
+    # 检查目录是否存在
     if [ ! -d "$SCRIPT_DIR" ]; then
         echo "Warning: Directory $SCRIPT_DIR does not exist. Skipping..."
         continue
     fi
     
-    # Set the number of processes for this split
-    N_PROCESSES=${PROCESS_COUNTS[$split]}
-    if [ -z "$N_PROCESSES" ]; then
-        echo "Error: No process count defined for $split. Skipping..."
-        continue
-    fi
-    
-    # Iterate over each particle
+    # 遍历每个粒子
     for particle in "${PARTICLES[@]}"; do
-        # Define base script name pattern
+        # 匹配当前粒子的所有txt文件（格式：sim_粒子名_数字.txt）
+        # 使用ls统计文件数量，并提取最大序号（确保覆盖所有文件）
+        txt_files=$(ls -1 "${SCRIPT_DIR}/sim_${particle}_"*.txt 2>/dev/null)
+        
+        # 如果没有找到对应文件，跳过
+        if [ -z "$txt_files" ]; then
+            echo "Warning: No txt files found for $particle in $split. Skipping..."
+            continue
+        fi
+        
+        # 统计文件数量（即需要提交的进程数）
+        N_PROCESSES=$(echo "$txt_files" | wc -l)
+        
+        # 输出统计信息
+        echo "Found $N_PROCESSES files for $particle in $split"
+        
+        # 提交作业（%{ProcId}会自动匹配0到N_PROCESSES-1的序号）
         SCRIPT_BASE="${SCRIPT_DIR}/sim_${particle}_"
         LOG_BASE="${SCRIPT_DIR}/sim_${particle}_"
-        ERR_BASE="${SCRIPT_DIR}/sim_${particle}_"
         
-        # Submit job for this particle
-        echo "Submitting job for $particle in $split with -n $N_PROCESSES"
+        echo "Submitting $N_PROCESSES jobs for $particle in $split !!!!!!"
         hep_sub map_func.sh \
             -argu "${SCRIPT_BASE}%{ProcId}.txt" \
             -n "$N_PROCESSES" \

@@ -8,7 +8,7 @@ def main():
     parser = argparse.ArgumentParser(description="Generate simulation job scripts.")
     parser.add_argument('--module', type=str, default='single', help='Module name to use for generating job scripts.')
     parser.add_argument('--output_dir', type=str, default="dataset_job_dir", help='Base directory for train/validation/test')
-    parser.add_argument('--total_event_number', type=int, default=1_000_000, help='Total number of events in the dataset')
+    parser.add_argument('--total_event_number', type=int, default=1000000, help='Total number of events in the dataset')
     parser.add_argument('--dataset_division', type=float, nargs=3, default=[0.9, 0.05, 0.05], help='Division of dataset into train, validation, and test')
     parser.add_argument('--max_events_per_script', type=int, default=5000, help='Maximum events per script')
     parser.add_argument('--overwrite_all', action='store_true', help='Overwrite existing job option files')

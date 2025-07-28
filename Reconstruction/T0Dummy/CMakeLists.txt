@@ -1,0 +1,9 @@
+boss_add_module(MLT0Dummy
+    SOURCES
+        src/T0Dummy.cxx
+    LINK
+        Gaudi::GaudiKernel
+        EvTimeEvent
+        EventModel
+        McTruth
+)
