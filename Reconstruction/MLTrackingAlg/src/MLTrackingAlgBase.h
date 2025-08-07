@@ -31,6 +31,9 @@ public:
         int gid;
         double driftDist;
         double driftDistErr;
+        double centerX;
+        double centerY;
+        double centerZ;
         double momX;
         double momY;
         double momZ;
@@ -48,6 +51,9 @@ public:
     {
         int recTrackId;
         int nHits;
+        double centerX;
+        double centerY;
+        double centerZ;
         double momX;
         double momY;
         double momZ;
