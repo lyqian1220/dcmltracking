@@ -185,29 +185,40 @@ void MLTrackingAlg::inference()
 
     /// Get Mdc digi
     MdcDigiVec mdcDigiVec = rawDataProviderSvc->getMdcDigiVec();
+    std::map<int, MdcDigi*> digiMap;//<gid,MdcDigi*>
     // sort MdcDigiVec by gid
     MdcTrackUtil::instance()->sortMdcDigiVec(mdcDigiVec);
     std::vector<float> nodeFeatures;
     std::vector<int> gids;
     int nDigi = 0;
+    int nDigiOnTrack = 0;
     for (auto iter = mdcDigiVec.begin(); iter != mdcDigiVec.end(); ++iter)
     {
         MdcDigi *mdcDigi = (*iter);
         int layer = MdcID::layer(mdcDigi->identify());
-        int cell = MdcID::wire(mdcDigi->identify());
+        int wire = MdcID::wire(mdcDigi->identify());
         int superLayer = (int)layer / 4;
         int localLayer = layer % 4;
+        int gid = mdcGeomSvc->Wire(layer, wire)->Id();
+        digiMap[gid] = mdcDigi; // store MdcDigi by gid
 
-        double T0Walk = mdcCalibFunSvc->getT0(layer, cell) + mdcCalibFunSvc->getTimeWalk(layer, mdcDigi->getChargeChannel());
+        double T0Walk = mdcCalibFunSvc->getT0(layer, wire) + mdcCalibFunSvc->getTimeWalk(layer, mdcDigi->getChargeChannel());
         double rawDriftTime = RawDataUtil::MdcTime(mdcDigi->getTimeChannel()) - t0 - T0Walk;
-        double rawDriftDist = mdcCalibFunSvc->driftTimeToDist(rawDriftTime, layer, cell, 0, 0) / 10.; // mm->cm
-        double rawDriftDistErr = mdcCalibFunSvc->getSigma(layer, cell, rawDriftDist * 10.) / 10.;     // mm->cm
-        HepPoint3D east = mdcGeomSvc->Wire(layer, cell)->Backward() / 10.;
-        HepPoint3D west = mdcGeomSvc->Wire(layer, cell)->Forward() / 10.;
+        double rawDriftDist = 0.1 * mdcCalibFunSvc->driftTimeToDist(rawDriftTime, layer, wire, 0, 0); // mm->cm
+        int lrCalib = 2;                                                                              // lr unknown
+        int adc = mdcDigi->getChargeChannel();
+        double rawDriftDistErr = 0.1 * mdcCalibFunSvc->getSigma(layer, lrCalib, rawDriftDist * 10., 0, 0, 0, adc);// mm->cm
+        HepPoint3D east = mdcGeomSvc->Wire(layer, wire)->Backward() / 10.;
+        HepPoint3D west = mdcGeomSvc->Wire(layer, wire)->Forward() / 10.;
 
         if (debug)
         {
-            std::cout << " 0 " << layer << " " << cell << std::endl;
+            if (mdcDigi->getTrackIndex() >= 0)
+            {
+                nDigiOnTrack++;
+            }
+
+            std::cout << " 0 " << layer << " " << wire << std::endl;
             std::cout << " 1 " << normalize((east.x() + west.x()) / 2., 0, 100.) << std::endl;
             std::cout << " 2 " << normalize((east.y() + west.y()) / 2., 0, 100.) << std::endl;
             std::cout << " 3 " << normalize(rawDriftDist, -0.1, 1.6) << std::endl;
@@ -227,7 +238,7 @@ void MLTrackingAlg::inference()
         nodeFeatures.push_back(normalize(superLayer, 0, 11));
         nodeFeatures.push_back(normalize(layer, 0, 43));
         nodeFeatures.push_back(normalize(localLayer, 0, 4));
-        gids.push_back(mdcGeomSvc->Wire(layer, cell)->Id());
+        gids.push_back(mdcGeomSvc->Wire(layer, wire)->Id());
 
         nDigi++;
     }
@@ -283,16 +294,15 @@ void MLTrackingAlg::inference()
     npy_intp nRows = PyArray_DIMS(array)[0];
     npy_intp nColumns = PyArray_DIMS(array)[1];
 
-    std::cout<< "Error: got result type " << PyArray_TYPE(array) << std::endl;
+    std::cout << "Error: got result type " << PyArray_TYPE(array) << std::endl;
     // Ensure the array is of type double
-    //if (PyArray_TYPE(array) != NPY_DOUBLE)
+    // if (PyArray_TYPE(array) != NPY_DOUBLE)
     //{
     //    std::cerr << "Error: Expected NPY_DOUBLE, got " << PyArray_TYPE(array) << std::endl;
     //    return;
     //}
 
-
-    // Get the data pointer
+    // Get the data pointer: recTrackId, gid, momX, momY, momZ, posX, posY, posZ, charge, predicted_betas
     double *result = (double *)PyArray_DATA(array);
 
     if (debug)
@@ -325,14 +335,19 @@ void MLTrackingAlg::inference()
         int nNoise = 0;
         if (beta < betaThreshold)
         {
-            if(debug){
-            std::cout<<"Skip noise hit beta: " << beta << std::endl;
+            if (debug)
+            {
+                int gid = result[idx + 1];
+                int layer = MdcID::layer(digiMap[gid]->identify());
+                int wire = MdcID::wire(digiMap[gid]->identify());
+                std::cout << "Skip noise hit " << gid <<"("<<layer<<","<<wire<<")"<< " beta: " << beta
+                          << " trackIndex " << digiMap[gid]->getTrackIndex() << std::endl;
             }
             continue; // Skip noise hits
         }
-        if(debug)
+        if (debug)
         {
-            std::cout<<" Drop "<<nNoise<<" noise hits with beta < "<<betaThreshold<<std::endl;
+            std::cout << " Drop " << nNoise << " noise hits with beta < " << betaThreshold << std::endl;
         }
 
         // Create hit from result
@@ -375,7 +390,7 @@ void MLTrackingAlg::inference()
         // Check if the beta is above the threshold
         if (hit.beta < betaThreshold)
         {
-            if(debug)
+            if (debug)
             {
                 std::cout << "Skip track with recTrackId: " << recTrackId << " due to low beta: " << hit.beta << std::endl;
             }
@@ -405,6 +420,7 @@ void MLTrackingAlg::inference()
     } // end of loop over trackMap
 
     // Loop over Track map to put hits into their tracks
+    int nHitOnTrack = 0;
     for (const auto &pair : trackMap)
     {
         int recTrackId = pair.first;
@@ -476,6 +492,7 @@ void MLTrackingAlg::inference()
             }
         } // end loop over hits
         track.nHits = track.hits.size(); // Update the number of hits in the track
+        nHitOnTrack += track.nHits;
 
         /// Store the track
         storeTrack(track);
@@ -489,7 +506,7 @@ void MLTrackingAlg::inference()
         {
             const Track &track = pair.second;
             std::cout << "run " << eventHeader->runNumber() << " evt " << eventHeader->eventNumber()
-                      << " nDigi " << nDigi
+                      << " nDigi " << nDigi << " nDigiOnTrack " << nDigiOnTrack
                       << " Track " << track.recTrackId << " nHits: " << track.nHits
                       << " Momentum: (" << track.momX << ", " << track.momY << ", " << track.momZ << ")"
                       << " Position: (" << track.posX << ", " << track.posY << ", " << track.posZ << ")"
