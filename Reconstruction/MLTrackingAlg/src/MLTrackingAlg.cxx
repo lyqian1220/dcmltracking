@@ -221,14 +221,14 @@ void MLTrackingAlg::inference()
                 nDigiOnTrack++;
             }
 
-            std::cout << " 0 " << layer << " " << wire << std::endl;
-            std::cout << " 1 " << normalize((east.x() + west.x()) / 2., 0, 100.) << std::endl;
-            std::cout << " 2 " << normalize((east.y() + west.y()) / 2., 0, 100.) << std::endl;
-            std::cout << " 3 " << normalize(rawDriftDist, -0.1, 1.6) << std::endl;
-            std::cout << " 4 " << normalize(rawDriftDistErr, 0.005, 0.04) << std::endl;
-            std::cout << " 5 " << normalize(superLayer, 0, 11) << std::endl;
-            std::cout << " 6 " << normalize(layer, 0, 43) << std::endl;
-            std::cout << " 7 " << normalize(localLayer, 0, 4) << std::endl;
+            std::cout << " 0 layer " << layer << " wire " << wire << std::endl;
+            std::cout << " 1 midWest" << normalize((east.x() + west.x()) / 2., 0, 100.) << std::endl;
+            std::cout << " 2 midEast " << normalize((east.y() + west.y()) / 2., 0, 100.) << std::endl;
+            std::cout << " 3 rawDriftDist " << normalize(rawDriftDist, -0.1, 1.6) << std::endl;
+            std::cout << " 4 rawDriftDistErr " << normalize(rawDriftDistErr, 0.005, 0.04) << std::endl;
+            std::cout << " 5 slayer" << normalize(superLayer, 0, 11) << std::endl;
+            std::cout << " 6 layer " << normalize(layer, 0, 43) << std::endl;
+            std::cout << " 7 localLayer " << normalize(localLayer, 0, 4) << std::endl;
             std::cout << " rawDriftDist " << rawDriftDist << " " << rawDriftDistErr << std::endl;
             std::cout << std::endl;
         }
@@ -267,12 +267,13 @@ void MLTrackingAlg::inference()
     npy_intp dims[1] = {nDigi};
     PyObject *gidsForArgument = PyArray_SimpleNewFromData(1, dims, NPY_INT, gids.data());
 
-    int nArguments = 4; // modelPath, features and gids
+    int nArguments = 5; // modelPath, features and gids
     PyObject *arguments = PyTuple_New(nArguments);
     PyTuple_SetItem(arguments, 0, PyUnicode_FromString(modelPath.c_str()));
     PyTuple_SetItem(arguments, 1, PyUnicode_FromString(configPath.c_str()));
     PyTuple_SetItem(arguments, 2, featuresForArgument);
     PyTuple_SetItem(arguments, 3, gidsForArgument);
+    PyTuple_SetItem(arguments, 4, debug ? Py_True : Py_False);
 
     if (debug)
     {
@@ -298,7 +299,10 @@ void MLTrackingAlg::inference()
     npy_intp nRows = PyArray_DIMS(array)[0];
     npy_intp nColumns = PyArray_DIMS(array)[1];
 
-    std::cout << "Error: got result type " << PyArray_TYPE(array) << std::endl;
+    if (debug)
+    {
+        std::cout << "Error: got result type " << PyArray_TYPE(array) << std::endl;
+    }
     // Ensure the array is of type double
     // if (PyArray_TYPE(array) != NPY_DOUBLE)
     //{
@@ -336,21 +340,6 @@ void MLTrackingAlg::inference()
     {
         int idx = i * nColumns;
         double beta = result[idx + 9]; // beta is the last column
-        // // int nNoise = 0;
-        // if (beta < betaThreshold)
-        // {
-        //     if (debug)
-        //     {
-        //         int gid = result[idx + 1];
-        //         std::cout << "Skip hit " << gid << " with beta: " << beta <<" < " << betaThreshold
-        //                   << " trackIndex " << digiMap[gid]->getTrackIndex() << std::endl;
-        //     }
-        //     continue; // Skip noise hits
-        // }
-        // if (debug)
-        // {
-        //     std::cout << " Drop " << nNoise << " noise hits with beta < " << betaThreshold << std::endl;
-        // }
 
         // Create hit from result
         Hit hit;
@@ -393,22 +382,23 @@ void MLTrackingAlg::inference()
         int recTrackId = pair.first;
         Hit hit = pair.second;
 
-        // Check if the beta is above the threshold
-        if (hit.beta < betaThreshold)
+        if (debug)
         {
-            if (debug)
-            {
-                std::cout << "Skip track with recTrackId: " << recTrackId << " due to low beta: " << hit.beta << std::endl;
-            }
-            continue; // Skip this track if beta is below the threshold
+            std::cout << "Max beta hit for recTrackId: " << recTrackId
+                      << " gid " << hit.gid
+                      << " beta " << hit.beta
+                      << " center(" << hit.centerX << ", " << hit.centerY << ", " << hit.centerZ << ")"
+                      << " mom(" << hit.momX << ", " << hit.momY << ", " << hit.momZ << ")"
+                      << " pos(" << hit.posX << ", " << hit.posY << ", " << hit.posZ << ")"
+                      << std::endl;
         }
 
         // Store the track
         Track track;
         track.recTrackId = recTrackId;
-        track.momX = hit.centerX;
-        track.momX = hit.centerY;
-        track.momX = hit.centerZ;
+        track.centerX = hit.centerX;
+        track.centerY = hit.centerY;
+        track.centerZ = hit.centerZ;
         track.momX = hit.momX;
         track.momY = hit.momY;
         track.momZ = hit.momZ;
@@ -421,9 +411,10 @@ void MLTrackingAlg::inference()
         if (debug)
         {
             std::cout << "Track recTrackId: " << recTrackId
-                      << ", mom: (" << track.momX << ", " << track.momY << ", " << track.momZ << ")"
-                      << ", pos: (" << track.posX << ", " << track.posY << ", " << track.posZ << ")"
-                      << ", charge: " << track.charge
+                      << " center(" << track.centerX << "," << track.centerY << "," << track.centerZ << ")"
+                      << " mom(" << track.momX << "," << track.momY << "," << track.momZ << ")"
+                      << " pos(" << track.posX << "," << track.posY << "," << track.posZ << ")"
+                      << " q " << track.charge
                       << std::endl;
         }
     } // end of loop over trackMap
@@ -445,6 +436,12 @@ void MLTrackingAlg::inference()
 
             if (debug)
             {
+                std::cout << "Track center " << track.centerX << ", " << track.centerY << ", " << track.centerZ << " "
+                          << " Hit center: " << hit.centerX << ", " << hit.centerY << ", " << hit.centerZ
+                          << " recTrackId: " << recTrackId
+                          << " Hit GID: " << hit.gid
+                          << " Beta: " << hit.beta
+                          << std::endl;
                 std::cout << "Distance: " << distance << " distanceThreshold " << distanceThreshold << std::endl;
             }
             if (distance > distanceThreshold)
