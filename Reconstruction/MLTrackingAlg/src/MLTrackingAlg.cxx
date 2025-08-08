@@ -38,8 +38,9 @@ MLTrackingAlg::MLTrackingAlg(const std::string &name, ISvcLocator *pSvcLocator) 
     declareProperty("betaThreshold", betaThreshold = 0.7);
     declareProperty("distanceThreshold", distanceThreshold = 1.);
     declareProperty("pythonEnvPath", pythonEnvPath = "");
+    declareProperty("runTimeSrcPath", runTimeSrcPath = "");
     declareProperty("modelPath", modelPath = "");
-    declareProperty("modelSrcPath", modelSrcPath = "");
+    declareProperty("configPath", configPath = "");
 }
 
 MLTrackingAlg::~MLTrackingAlg()
@@ -121,17 +122,17 @@ bool MLTrackingAlg::initializeModel()
 
     Py_Initialize();
 
-    std::string pythonCode = "import os; import sys; "
+    std::string pythonCode = "import os; import sys; sys.stdout = os.fdopen(1, 'w', buffering=1); " // 1 == fileno(stdout)
                              "site_packages = '" +
                              pythonEnvPath + "'; "
                                              "sys.path = [site_packages] + sys.path; "
                                              "sys.path.insert(0,'" +
-                             modelSrcPath + "');";
+                             runTimeSrcPath + "');";
     PyRun_SimpleString(pythonCode.c_str());
     if (debug)
     {
         std::cout << " pythonEnvPath: " << pythonEnvPath << std::endl;
-        std::cout << " modelSrcPath: " << modelSrcPath << std::endl;
+        std::cout << " runTimeSrcPath: " << runTimeSrcPath << std::endl;
         PyRun_SimpleString("print('sys.path:', sys.path)");
     }
     import_array();
@@ -266,11 +267,12 @@ void MLTrackingAlg::inference()
     npy_intp dims[1] = {nDigi};
     PyObject *gidsForArgument = PyArray_SimpleNewFromData(1, dims, NPY_INT, gids.data());
 
-    int nArguments = 3; // modelPath, features and gids
+    int nArguments = 4; // modelPath, features and gids
     PyObject *arguments = PyTuple_New(nArguments);
     PyTuple_SetItem(arguments, 0, PyUnicode_FromString(modelPath.c_str()));
-    PyTuple_SetItem(arguments, 1, featuresForArgument);
-    PyTuple_SetItem(arguments, 2, gidsForArgument);
+    PyTuple_SetItem(arguments, 1, PyUnicode_FromString(configPath.c_str()));
+    PyTuple_SetItem(arguments, 2, featuresForArgument);
+    PyTuple_SetItem(arguments, 3, gidsForArgument);
 
     if (debug)
     {
