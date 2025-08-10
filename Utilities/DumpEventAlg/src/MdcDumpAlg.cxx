@@ -213,12 +213,12 @@ StatusCode MdcDumpAlg::execute()
         int lrCalib = 2;                                                                              // lr unknown
         int adc = digi->getChargeChannel();
         double rawDriftDistErr = 0.1 * mdcCalibFunSvc->getSigma(layer, lrCalib, rawDriftDist * 10., 0, 0, 0., adc); // Calib special resolution mm -> cm
-        int turnId = -999;
+        int turnId = 0;
         if (turnIdMap.find(gid) != turnIdMap.end())
         {
             turnId = turnIdMap[gid];
         }
-        float scaledFltLen = -999;
+        float scaledFltLen = 0;
         if (scaledFltLenMap.find(gid) != scaledFltLenMap.end())
         {
             scaledFltLen = scaledFltLenMap[gid];
@@ -230,15 +230,15 @@ StatusCode MdcDumpAlg::execute()
         if( fabs(middleX)<1e-6 ) middleX = 0.;
         if( fabs(middleY)<1e-6 ) middleY = 0.;
 
-        float PID = -999;
-        double posX = -999;
-        double posY = -999;
-        double posZ = -999;
-        double momX = -999;
-        double momY = -999;
-        double momZ = -999;
-        int lrAmbig = -999;
-        int charge = -999;
+        float PID = 0;
+        double posX = 0;
+        double posY = 0;
+        double posZ = 0;
+        double momX = 0;
+        double momY = 0;
+        double momZ = 0;
+        int lrAmbig = 0;
+        int charge = 0;
         int isSecondary = 1;
         // get MdcMcHit from hit map
         if (mdcMcHitMap.find(gid) != mdcMcHitMap.end())
@@ -274,12 +274,12 @@ StatusCode MdcDumpAlg::execute()
             isSignal = true;
         }
 
-        double initialPosX = -999;
-        double initialPosY = -999;
-        double initialPosZ = -999;
-        double initialMomX = -999;
-        double initialMomY = -999;
-        double initialMomZ = -999;
+        double initialPosX = 0;
+        double initialPosY = 0;
+        double initialPosZ = 0;
+        double initialMomX = 0;
+        double initialMomY = 0;
+        double initialMomZ = 0;
         if ((mcParticleMap.find(trackIndex) != mcParticleMap.end()) && isSignal)
         {
             initialPosX = mcParticleMap[trackIndex][0];
