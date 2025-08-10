@@ -227,6 +227,8 @@ StatusCode MdcDumpAlg::execute()
         HepPoint3D westP = mdcGeomSvc->Wire(layer, wire)->Forward() / 10.;  // west,to cm
         double middleX = (eastP.x() + westP.x()) / 2.0;
         double middleY = (eastP.y() + westP.y()) / 2.0;
+        if( fabs(middleX)<1e-6 ) middleX = 0.;
+        if( fabs(middleY)<1e-6 ) middleY = 0.;
 
         float PID = 0;
         double posX = 0;

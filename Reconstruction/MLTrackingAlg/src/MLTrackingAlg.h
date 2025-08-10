@@ -29,7 +29,8 @@ private:
     float distanceThreshold{1.0};
     string pythonEnvPath{""};
     string modelPath{""};
-    string modelSrcPath{""};
+    string configPath{""};
+    string runTimeSrcPath{""};
 
     IBesTimerSvc* timerSvc;
     BesTimer* timer[2];

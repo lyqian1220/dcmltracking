@@ -38,8 +38,9 @@ MLTrackingAlg::MLTrackingAlg(const std::string &name, ISvcLocator *pSvcLocator) 
     declareProperty("betaThreshold", betaThreshold = 0.7);
     declareProperty("distanceThreshold", distanceThreshold = 1.);
     declareProperty("pythonEnvPath", pythonEnvPath = "");
+    declareProperty("runTimeSrcPath", runTimeSrcPath = "");
     declareProperty("modelPath", modelPath = "");
-    declareProperty("modelSrcPath", modelSrcPath = "");
+    declareProperty("configPath", configPath = "");
 }
 
 MLTrackingAlg::~MLTrackingAlg()
@@ -121,15 +122,17 @@ bool MLTrackingAlg::initializeModel()
 
     Py_Initialize();
 
-    std::string pythonCode = "import os; import sys; "
-                         "site_packages = '" + pythonEnvPath + "'; "
-                         "sys.path = [site_packages] + sys.path; "
-                         "sys.path.insert(0,'" + modelSrcPath + "');";
+    std::string pythonCode = "import os; import sys; sys.stdout = os.fdopen(1, 'w', buffering=1); " // 1 == fileno(stdout)
+                             "site_packages = '" +
+                             pythonEnvPath + "'; "
+                                             "sys.path = [site_packages] + sys.path; "
+                                             "sys.path.insert(0,'" +
+                             runTimeSrcPath + "');";
     PyRun_SimpleString(pythonCode.c_str());
     if (debug)
     {
         std::cout << " pythonEnvPath: " << pythonEnvPath << std::endl;
-        std::cout << " modelSrcPath: " << modelSrcPath << std::endl;
+        std::cout << " runTimeSrcPath: " << runTimeSrcPath << std::endl;
         PyRun_SimpleString("print('sys.path:', sys.path)");
     }
     import_array();
@@ -185,40 +188,51 @@ void MLTrackingAlg::inference()
 
     /// Get Mdc digi
     MdcDigiVec mdcDigiVec = rawDataProviderSvc->getMdcDigiVec();
+    std::map<int, MdcDigi *> digiMap; //<gid,MdcDigi*>
     // sort MdcDigiVec by gid
     MdcTrackUtil::instance()->sortMdcDigiVec(mdcDigiVec);
     std::vector<float> nodeFeatures;
     std::vector<int> gids;
     int nDigi = 0;
+    int nDigiOnTrack = 0;
     for (auto iter = mdcDigiVec.begin(); iter != mdcDigiVec.end(); ++iter)
     {
         MdcDigi *mdcDigi = (*iter);
         int layer = MdcID::layer(mdcDigi->identify());
-        int cell = MdcID::wire(mdcDigi->identify());
-        int superLayer = mdcGeomSvc->Wire(layer, cell)->Lyr()->SLayer();
+        int wire = MdcID::wire(mdcDigi->identify());
+        int superLayer = (int)layer / 4;
         int localLayer = layer % 4;
+        int gid = mdcGeomSvc->Wire(layer, wire)->Id();
+        digiMap[gid] = mdcDigi; // store MdcDigi by gid
 
-        double T0Walk = mdcCalibFunSvc->getT0(layer, cell) + mdcCalibFunSvc->getTimeWalk(layer, mdcDigi->getChargeChannel());
+        double T0Walk = mdcCalibFunSvc->getT0(layer, wire) + mdcCalibFunSvc->getTimeWalk(layer, mdcDigi->getChargeChannel());
         double rawDriftTime = RawDataUtil::MdcTime(mdcDigi->getTimeChannel()) - t0 - T0Walk;
-        double rawDriftDist = mdcCalibFunSvc->driftTimeToDist(rawDriftTime, layer, cell, 0, 0) / 10.; // mm->cm
-        double rawDriftDistErr = mdcCalibFunSvc->getSigma(layer, cell, rawDriftDist * 10.) / 10.;     // mm->cm
-
-        HepPoint3D east = mdcGeomSvc->Wire(layer, cell)->Backward() / 10.;
-        HepPoint3D west = mdcGeomSvc->Wire(layer, cell)->Forward() / 10.;
+        double rawDriftDist = 0.1 * mdcCalibFunSvc->driftTimeToDist(rawDriftTime, layer, wire, 0, 0); // mm->cm
+        int lrCalib = 2;                                                                              // lr unknown
+        int adc = mdcDigi->getChargeChannel();
+        double rawDriftDistErr = 0.1 * mdcCalibFunSvc->getSigma(layer, lrCalib, rawDriftDist * 10., 0, 0, 0, adc); // mm->cm
+        HepPoint3D east = mdcGeomSvc->Wire(layer, wire)->Backward() / 10.;
+        HepPoint3D west = mdcGeomSvc->Wire(layer, wire)->Forward() / 10.;
 
         if (debug)
         {
-            std::cout << " 0 " << layer << " " << cell << std::endl;
-            std::cout << " 1 " << normalize((east.x() + west.x()) / 2., 0, 100.) << std::endl;
-            std::cout << " 2 " << normalize((east.y() + west.y()) / 2., 0, 100.) << std::endl;
-            std::cout << " 3 " << normalize(rawDriftDist, -0.1, 1.6) << std::endl;
-            std::cout << " 4 " << normalize(rawDriftDistErr, 0.005, 0.04) << std::endl;
-            std::cout << " 5 " << normalize(superLayer, 0, 11) << std::endl;
-            std::cout << " 6 " << normalize(layer, 0, 43) << std::endl;
-            std::cout << " 7 " << normalize(localLayer, 0, 4) << std::endl;
+            if (mdcDigi->getTrackIndex() >= 0)
+            {
+                nDigiOnTrack++;
+            }
+
+            std::cout << " 0 layer " << layer << " wire " << wire << std::endl;
+            std::cout << " 1 midWest " << normalize((east.x() + west.x()) / 2., 0, 100.) << std::endl;
+            std::cout << " 2 midEast " << normalize((east.y() + west.y()) / 2., 0, 100.) << std::endl;
+            std::cout << " 3 rawDriftDist " << normalize(rawDriftDist, -0.1, 1.6) << std::endl;
+            std::cout << " 4 rawDriftDistErr " << normalize(rawDriftDistErr, 0.005, 0.04) << std::endl;
+            std::cout << " 5 slayer" << normalize(superLayer, 0, 11) << std::endl;
+            std::cout << " 6 layer " << normalize(layer, 0, 43) << std::endl;
+            std::cout << " 7 localLayer " << normalize(localLayer, 0, 4) << std::endl;
             std::cout << " rawDriftDist " << rawDriftDist << " " << rawDriftDistErr << std::endl;
             std::cout << std::endl;
         }
+
         // Normalization
         nodeFeatures.push_back(normalize((east.x() + west.x()) / 2., 0, 100));
         nodeFeatures.push_back(normalize((east.y() + west.y()) / 2., 0, 100));
@@ -227,7 +241,7 @@ void MLTrackingAlg::inference()
         nodeFeatures.push_back(normalize(superLayer, 0, 11));
         nodeFeatures.push_back(normalize(layer, 0, 43));
         nodeFeatures.push_back(normalize(localLayer, 0, 4));
-        gids.push_back(mdcGeomSvc->Wire(layer, cell)->Id());
+        gids.push_back(mdcGeomSvc->Wire(layer, wire)->Id());
 
         nDigi++;
     }
@@ -253,11 +267,13 @@ void MLTrackingAlg::inference()
     npy_intp dims[1] = {nDigi};
     PyObject *gidsForArgument = PyArray_SimpleNewFromData(1, dims, NPY_INT, gids.data());
 
-    int nArguments = 3; // modelPath, features and gids
+    int nArguments = 5; // modelPath, features and gids
     PyObject *arguments = PyTuple_New(nArguments);
     PyTuple_SetItem(arguments, 0, PyUnicode_FromString(modelPath.c_str()));
-    PyTuple_SetItem(arguments, 1, featuresForArgument);
-    PyTuple_SetItem(arguments, 2, gidsForArgument);
+    PyTuple_SetItem(arguments, 1, PyUnicode_FromString(configPath.c_str()));
+    PyTuple_SetItem(arguments, 2, featuresForArgument);
+    PyTuple_SetItem(arguments, 3, gidsForArgument);
+    PyTuple_SetItem(arguments, 4, debug ? Py_True : Py_False);
 
     if (debug)
     {
@@ -279,17 +295,22 @@ void MLTrackingAlg::inference()
     }
 
     PyArrayObject *array = (PyArrayObject *)results;
+
     npy_intp nRows = PyArray_DIMS(array)[0];
     npy_intp nColumns = PyArray_DIMS(array)[1];
 
-    // Ensure the array is of type double
-    if (PyArray_TYPE(array) != NPY_DOUBLE)
+    if (debug)
     {
-        std::cerr << "Error: Expected NPY_DOUBLE, got " << PyArray_TYPE(array) << std::endl;
-        return;
+        std::cout << "Error: got result type " << PyArray_TYPE(array) << std::endl;
     }
+    // Ensure the array is of type double
+    // if (PyArray_TYPE(array) != NPY_DOUBLE)
+    //{
+    //    std::cerr << "Error: Expected NPY_DOUBLE, got " << PyArray_TYPE(array) << std::endl;
+    //    return;
+    //}
 
-    // Get the data pointer
+    // Get the data pointer: recTrackId, gid, momX, momY, momZ, posX, posY, posZ, charge, predicted_betas
     double *result = (double *)PyArray_DATA(array);
 
     if (debug)
@@ -319,39 +340,31 @@ void MLTrackingAlg::inference()
     {
         int idx = i * nColumns;
         double beta = result[idx + 9]; // beta is the last column
-        int nNoise = 0;
-        if (beta < betaThreshold)
-        {
-            if(debug){
-            std::cout<<"Skip noise hit beta: " << beta << std::endl;
-            }
-            continue; // Skip noise hits
-        }
-        if(debug)
-        {
-            std::cout<<" Drop "<<nNoise<<" noise hits with beta < "<<betaThreshold<<std::endl;
-        }
 
         // Create hit from result
         Hit hit;
         int recTrackId = static_cast<int>(result[idx + 0]);
         hit.recTrackId = recTrackId;
         hit.gid = static_cast<int>(result[idx + 1]);
-        hit.momX = result[idx + 2];
-        hit.momY = result[idx + 3];
-        hit.momZ = result[idx + 4];
-        hit.posX = result[idx + 5];
-        hit.posY = result[idx + 6];
-        hit.posZ = result[idx + 7];
-        hit.charge = static_cast<int>(result[idx + 8]) > 0 ? 1 : -1; // charge is 1 or -1
-        hit.beta = result[idx + 9];
+        hit.beta = result[idx + 2];
+        hit.centerX = result[idx + 3];
+        hit.centerY = result[idx + 4];
+        hit.centerZ = result[idx + 5];
+        hit.momX = result[idx + 6];
+        hit.momY = result[idx + 7];
+        hit.momZ = result[idx + 8];
+        hit.posX = result[idx + 9];
+        hit.posY = result[idx + 10];
+        hit.posZ = result[idx + 11];
+        hit.charge = static_cast<int>(result[idx + 12]) > 0 ? 1 : -1; // charge is 1 or -1
         if (debug)
         {
-            std::cout << "Hit recTrackId: " << recTrackId << ", gid: " << hit.gid
-                      << ", mom: (" << hit.momX << ", " << hit.momY << ", " << hit.momZ << ")"
-                      << ", pos: (" << hit.posX << ", " << hit.posY << ", " << hit.posZ << ")"
-                      << ", charge: " << hit.charge
-                      << ", beta: " << hit.beta
+            std::cout << "Hit recTrackId: " << recTrackId << " gid " << hit.gid
+                      << " beta " << hit.beta
+                      << " center(" << hit.centerX << ", " << hit.centerY << ", " << hit.centerZ << ")"
+                      << " mom(" << hit.momX << ", " << hit.momY << ", " << hit.momZ << ")"
+                      << " pos(" << hit.posX << ", " << hit.posY << ", " << hit.posZ << ")"
+                      << " q " << hit.charge
                       << std::endl;
         }
         hitsOnTrackMap[recTrackId].push_back(hit);
@@ -369,19 +382,23 @@ void MLTrackingAlg::inference()
         int recTrackId = pair.first;
         Hit hit = pair.second;
 
-        // Check if the beta is above the threshold
-        if (hit.beta < betaThreshold)
+        if (debug)
         {
-            if(debug)
-            {
-                std::cout << "Skip track with recTrackId: " << recTrackId << " due to low beta: " << hit.beta << std::endl;
-            }
-            continue; // Skip this track if beta is below the threshold
+            std::cout << "Max beta hit for recTrackId: " << recTrackId
+                      << " gid " << hit.gid
+                      << " beta " << hit.beta
+                      << " center(" << hit.centerX << ", " << hit.centerY << ", " << hit.centerZ << ")"
+                      << " mom(" << hit.momX << ", " << hit.momY << ", " << hit.momZ << ")"
+                      << " pos(" << hit.posX << ", " << hit.posY << ", " << hit.posZ << ")"
+                      << std::endl;
         }
 
         // Store the track
         Track track;
         track.recTrackId = recTrackId;
+        track.centerX = hit.centerX;
+        track.centerY = hit.centerY;
+        track.centerZ = hit.centerZ;
         track.momX = hit.momX;
         track.momY = hit.momY;
         track.momZ = hit.momZ;
@@ -394,14 +411,16 @@ void MLTrackingAlg::inference()
         if (debug)
         {
             std::cout << "Track recTrackId: " << recTrackId
-                      << ", mom: (" << track.momX << ", " << track.momY << ", " << track.momZ << ")"
-                      << ", pos: (" << track.posX << ", " << track.posY << ", " << track.posZ << ")"
-                      << ", charge: " << track.charge
+                      << " center(" << track.centerX << "," << track.centerY << "," << track.centerZ << ")"
+                      << " mom(" << track.momX << "," << track.momY << "," << track.momZ << ")"
+                      << " pos(" << track.posX << "," << track.posY << "," << track.posZ << ")"
+                      << " q " << track.charge
                       << std::endl;
         }
     } // end of loop over trackMap
 
     // Loop over Track map to put hits into their tracks
+    int nHitOnTrack = 0;
     for (const auto &pair : trackMap)
     {
         int recTrackId = pair.first;
@@ -410,46 +429,30 @@ void MLTrackingAlg::inference()
 
         for (const auto &hit : hits)
         {
-            // skip hit of beta below threshold
-            if (hit.beta < betaThreshold)
+            double distance = sqrt(
+                (track.centerX - hit.centerX) * (track.centerX - hit.centerX) +
+                (track.centerY - hit.centerY) * (track.centerY - hit.centerY) +
+                (track.centerZ - hit.centerZ) * (track.centerZ - hit.centerZ));
+
+            if (debug)
             {
-                if (debug)
-                {
-                    std::cout << "Skip hit with recTrackId: " << recTrackId << " due to low beta: " << hit.beta << std::endl;
-                }
-                continue; // Skip noise hits
+                std::cout << "Track center " << track.centerX << ", " << track.centerY << ", " << track.centerZ << " "
+                          << " Hit center: " << hit.centerX << ", " << hit.centerY << ", " << hit.centerZ
+                          << " recTrackId: " << recTrackId
+                          << " Hit GID: " << hit.gid
+                          << " Beta: " << hit.beta
+                          << std::endl;
+                std::cout << "Distance: " << distance << " distanceThreshold " << distanceThreshold << std::endl;
             }
-
-            // calculate distance of hits with max beta hit
-            double distance_pos = sqrt(
-                (track.posX - hit.posX) * (track.posX - hit.posX) +
-                (track.posY - hit.posY) * (track.posY - hit.posY) +
-                (track.posZ - hit.posZ) * (track.posZ - hit.posZ));
-            double distance_mom = sqrt(
-                (track.momX - hit.momX) * (track.momX - hit.momX) +
-                (track.momY - hit.momY) * (track.momY - hit.momY) +
-                (track.momZ - hit.momZ) * (track.momZ - hit.momZ));
-
-            double p = track.momX * track.momX +
-                       track.momY * track.momY +
-                       track.momZ * track.momZ;
-            double distance_total = distance_pos + distance_mom / p;
-
-            double distance_total_original = sqrt(
-                (track.posX - hit.posX) * (track.posX - hit.posX) +
-                (track.posY - hit.posY) * (track.posY - hit.posY) +
-                (track.posZ - hit.posZ) * (track.posZ - hit.posZ) +
-                (track.momX - hit.momX) * (track.momX - hit.momX) +
-                (track.momY - hit.momY) * (track.momY - hit.momY) +
-                (track.momZ - hit.momZ) * (track.momZ - hit.momZ));
-
-            if (distance_total > distanceThreshold)
+            if (distance > distanceThreshold)
             {
                 if (debug)
                 {
-                    std::cout << "Skip hit with recTrackId: " << recTrackId << " due to high distance: "
-                              << distance_total << " distance_pos " << distance_pos << " distance_mom " << distance_mom
-                              << " distance_total_original " << distance_total_original << std::endl;
+                    Identifier id(hit.gid);
+                    std::cout << "Skip hit "
+                              << "(" << MdcID::layer(id)
+                              << "," << MdcID::wire(id)
+                              << ")due to distance" << std::endl;
                 }
                 continue; // Skip hits that are too far from the max beta hit
             }
@@ -457,9 +460,7 @@ void MLTrackingAlg::inference()
             {
                 if (debug)
                 {
-                    std::cout << "Hit with recTrackId: " << recTrackId << " added to track. Distance: "
-                              << distance_total << " distance_pos " << distance_pos << " distance_mom " << distance_mom
-                              << " distance_total_original " << distance_total_original << std::endl;
+                    std::cout << "Hit with recTrackId: " << recTrackId << " added to track." << std::endl;
                 }
             }
 
@@ -468,11 +469,15 @@ void MLTrackingAlg::inference()
 
             if (debug)
             {
-                std::cout << "Adding hit to track recTrackId: " << recTrackId << ", Hit GID: " << hit.gid
-                          << ", Beta: " << hit.beta << std::endl;
+                Identifier id(hit.gid);
+                std::cout << "Adding hit to track recTrackId: " << recTrackId << ", Hit " << hit.gid
+                          << "(" << MdcID::layer(id)
+                          << "," << MdcID::wire(id)
+                          << ")" << std::endl;
             }
         } // end loop over hits
         track.nHits = track.hits.size(); // Update the number of hits in the track
+        nHitOnTrack += track.nHits;
 
         /// Store the track
         storeTrack(track);
@@ -486,21 +491,22 @@ void MLTrackingAlg::inference()
         {
             const Track &track = pair.second;
             std::cout << "run " << eventHeader->runNumber() << " evt " << eventHeader->eventNumber()
-                      << " nDigi " << nDigi
-                      << " Track " << track.recTrackId << " nHits: " << track.nHits
-                      << " Momentum: (" << track.momX << ", " << track.momY << ", " << track.momZ << ")"
-                      << " Position: (" << track.posX << ", " << track.posY << ", " << track.posZ << ")"
-                      << " Charge: " << track.charge << std::endl;
+                      << " Track " << track.recTrackId
+                      << " nDigi " << nDigi << " nTruthHitOnTrack " << nDigiOnTrack
+                      << " nPredHitOnTrack " << track.nHits
+                      << " mom(" << track.momX << ", " << track.momY << ", " << track.momZ << ")"
+                      << " pos(" << track.posX << ", " << track.posY << ", " << track.posZ << ")"
+                      << " q " << track.charge << std::endl;
             for (const auto &hit : track.hits)
             {
                 std::cout << "  Hit GID: " << hit.gid << ", Beta: " << hit.beta
-                          << " , Momentum X: " << hit.momX
-                          << ", Momentum Y: " << hit.momY
-                          << ", Momentum Z: " << hit.momZ
-                          << ", Position X: " << hit.posX
-                          << ", Position Y: " << hit.posY
-                          << ", Position Z: " << hit.posZ
-                          << ", charge: " << hit.charge
+                          << " mom(" << hit.momX
+                          << "," << hit.momY
+                          << ", " << hit.momZ
+                          << ") pos(" << hit.posX
+                          << "," << hit.posY
+                          << "," << hit.posZ
+                          << ") q " << hit.charge
                           << std::endl;
             }
         }
