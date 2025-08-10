@@ -222,7 +222,7 @@ void MLTrackingAlg::inference()
             }
 
             std::cout << " 0 layer " << layer << " wire " << wire << std::endl;
-            std::cout << " 1 midWest" << normalize((east.x() + west.x()) / 2., 0, 100.) << std::endl;
+            std::cout << " 1 midWest " << normalize((east.x() + west.x()) / 2., 0, 100.) << std::endl;
             std::cout << " 2 midEast " << normalize((east.y() + west.y()) / 2., 0, 100.) << std::endl;
             std::cout << " 3 rawDriftDist " << normalize(rawDriftDist, -0.1, 1.6) << std::endl;
             std::cout << " 4 rawDriftDistErr " << normalize(rawDriftDistErr, 0.005, 0.04) << std::endl;
