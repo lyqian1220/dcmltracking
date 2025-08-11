@@ -216,11 +216,6 @@ void MLTrackingAlgBase::convertToRecMdcTrack(const Track &track, RecMdcTrack &re
     {
         std::cout << "Error: Transverse momentum (p_T) is zero!" << std::endl;
     }
-    if (debug)
-    {
-        std::cout<<"helixOrigin pos "<<x<<" "<<y<<" "<<z<<std::endl;
-        std::cout<<"            mom "<<px<<" "<<py<<" "<<pz<<std::endl;
-    }
 
     VFHelix helixOrigin(HepPoint3D(x, y, z), HepPoint3D(px, py, pz), q);
     helixOrigin.pivot(HepPoint3D(0., 0., 0.));
@@ -244,6 +239,17 @@ void MLTrackingAlgBase::convertToRecMdcTrack(const Track &track, RecMdcTrack &re
     recMdcTrack.setP(helixOrigin.momentum().mag());
     recMdcTrack.setTheta(helixOrigin.momentum().theta());
     recMdcTrack.setPhi(helixOrigin.momentum().phi());
+    if (debug)
+    {
+        std::cout<<"helixOrigin a "<<helixOrigin.a()[0]<<" "<<helixOrigin.a()[1]<<" "
+            <<helixOrigin.a()[2]<<" "<<helixOrigin.a()[3]<<" "<<helixOrigin.a()[4]<<std::endl;
+        std::cout<<"helixOrigin pos "<<x<<" "<<y<<" "<<z<<std::endl;
+        std::cout<<"            mom "<<px<<" "<<py<<" "<<pz<<std::endl;
+        std::cout<<"            set pxyz "<<helixOrigin.momentum().x()
+            <<" "<<helixOrigin.momentum().y()
+            <<" "<<helixOrigin.momentum().z()
+            <<std::endl;
+    }
 
     HepPoint3D poca = helixOrigin.x(0.);
     recMdcTrack.setPoca(poca);
