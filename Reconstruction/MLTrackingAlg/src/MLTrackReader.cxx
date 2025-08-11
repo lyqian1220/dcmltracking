@@ -89,7 +89,7 @@ StatusCode MLTrackReader::execute()
     {
         return StatusCode::FAILURE;
     }
-    
+
     std::pair<int, int> evt_label(abs(eventHeader->runNumber()), eventHeader->eventNumber());
     trackMapIter = trackMap.find(evt_label);
     hitsMapIter = hitsMap.find(evt_label);
@@ -104,7 +104,7 @@ StatusCode MLTrackReader::execute()
             unsigned layer = MdcID::layer(mdcDigi->identify());
             unsigned cell = MdcID::wire(mdcDigi->identify());
             int gid = mdcGeomSvc->Wire(layer, cell)->Id();
-            int superLayer = mdcGeomSvc->Wire(layer, cell)->Lyr()->SLayer();
+            int superLayer = layer / 4;
             int localLayer = layer % 4;
             Identifier mdcId = MdcID::wire_id(layer, cell);
             std::cout << "mdcDigi gid:" << gid << " layer:" << layer << " cell:" << cell << " mdcId:" << mdcId.get_value() << " superLayer:" << superLayer << " localLayer:" << localLayer << std::endl;
@@ -116,8 +116,8 @@ StatusCode MLTrackReader::execute()
     {
         if (iEvent < evtMax)
         {
-            std::cout << "MLTrackReader execute() - Event not found in maps (Run: " 
-              << evt_label.first << ", Event: " << evt_label.second << "). Skipping..." 
+            std::cout << "MLTrackReader execute() - Event not found in maps (Run: "
+              << evt_label.first << ", Event: " << evt_label.second << "). Skipping..."
               << std::endl;
             return StatusCode::SUCCESS;
         }
@@ -160,21 +160,23 @@ void MLTrackReader::readTracksFromCSV(const std::string fileName)
             }
 
             // data: run,event,t_event,t_particle,rec_trackIndex,purity,efficiency,nHitsRecOnMcParticle,nHitsOnMcParticle,allHitsRec,track,beta_sel,momx,momy,momz,posx,posy,posz,charge
-            
+
             std::pair<int, int> evt_label(9989, std::stoi(row[1])); // Assuming row[0] is runNumber, row[1] is eventNumber
 
             int recTrackId = std::stoi(row[9]);
-            Track track = {
-                recTrackId,
-                std::stoi(row[8]),                // nHits
-                std::stod(row[11]),               // momX
-                std::stod(row[12]),               // momY
-                std::stod(row[13]),               // momZ
-                std::stod(row[14]),               // posX
-                std::stod(row[15]),               // posY
-                std::stod(row[16]),               // posZ
-                std::stod(row[17]) > 0.5 ? 1 : -1 // charge
-            };
+            Track track;
+            track.recTrackId = recTrackId,
+            track.nHits = std::stoi(row[8]);// nHits
+            track.centerX = 0;
+            track.centerY = 0;
+            track.centerZ = 0;
+            track.momX = std::stod(row[11]);// momX
+            track.momY = std::stod(row[12]);// momY
+            track.momZ = std::stod(row[13]);// momZ
+            track.posX = std::stod(row[14]);// posX
+            track.posY = std::stod(row[15]);// posY
+            track.posZ = std::stod(row[16]);// posZ
+            track.charge = std::stod(row[17]) > 0.5 ? 1 : -1; // charge
             trackMap[evt_label].push_back(track);
         }
         catch (const std::exception &e)
@@ -246,8 +248,8 @@ void MLTrackReader::readHitsFromCSV(const std::string fileName)
 
             // Data: run,event,t_event,t_particle,t_trackIndex,recTrackId,if_cond,p_beta,if_rec,p_momx,p_momy,p_momz,p_posx,p_posy,p_posz,
             // p_charge,t_gid,t_middle_x,t_middle_y,t_rawdriftDist,t_rawD    riftDistErr,t_tdc,p_ccoords_0,p_ccoords_1,p_ccoords_2
-            
-            std::pair<int, int> evt_label(9989, std::stoi(row[1])); 
+
+            std::pair<int, int> evt_label(9989, std::stoi(row[1]));
 
             if (1 == std::stoi(row[7])) // ifRec == 1
             {
@@ -289,7 +291,7 @@ void MLTrackReader::readHitsFromCSV(const std::string fileName)
                 const Hits &hits = innerPair.second;
                 for (const Hit &hit : hits)
                 {
-                    std::cout << "Run: " << evt_label.first << ", Event: " << evt_label.second 
+                    std::cout << "Run: " << evt_label.first << ", Event: " << evt_label.second
                       << ", Track ID: " << recTrackId
                       << ", gid=" << hit.gid
                       << ", driftDist=" << hit.driftDist
