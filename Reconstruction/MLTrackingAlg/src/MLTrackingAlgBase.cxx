@@ -216,6 +216,11 @@ void MLTrackingAlgBase::convertToRecMdcTrack(const Track &track, RecMdcTrack &re
     {
         std::cout << "Error: Transverse momentum (p_T) is zero!" << std::endl;
     }
+    if (debug)
+    {
+        std::cout<<"helixOrigin pos "<<x<<" "<<y<<" "<<z<<std::endl;
+        std::cout<<"            mom "<<px<<" "<<py<<" "<<pz<<std::endl;
+    }
 
     VFHelix helixOrigin(HepPoint3D(x, y, z), HepPoint3D(px, py, pz), q);
     helixOrigin.pivot(HepPoint3D(0., 0., 0.));
@@ -240,11 +245,12 @@ void MLTrackingAlgBase::convertToRecMdcTrack(const Track &track, RecMdcTrack &re
     recMdcTrack.setTheta(helixOrigin.momentum().theta());
     recMdcTrack.setPhi(helixOrigin.momentum().phi());
 
-    // recMdcTrack.setPoca(poca);
-    // recMdcTrack.setX(poca.x());//poca
-    // recMdcTrack.setY(poca.y());
-    // recMdcTrack.setZ(poca.z());
-    // recMdcTrack.setR(sqrt(poca.x()*poca.x() + poca.y()*poca.y()));
+    HepPoint3D poca = helixOrigin.x(0.);
+    recMdcTrack.setPoca(poca);
+    recMdcTrack.setX(poca.x());//poca
+    recMdcTrack.setY(poca.y());
+    recMdcTrack.setZ(poca.z());
+    recMdcTrack.setR(sqrt(poca.x()*poca.x() + poca.y()*poca.y()));
     recMdcTrack.setPivot(HepPoint3D(0., 0., 0.));
     recMdcTrack.setVX0(0.); // pivot
     recMdcTrack.setVY0(0.);
