@@ -251,6 +251,7 @@ StatusCode MdcDumpAlg::execute()
                 continue; // skip noise mixed and secondary hits
             }
             lrAmbig = mcHit->getPositionFlag();
+            if (lrAmbig==0) lrAmbig = -1;
             const HepPDT::ParticleData *particle = particleDataTable->particle(fabs(PID));
             if (particle)
             {

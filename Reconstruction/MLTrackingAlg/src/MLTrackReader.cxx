@@ -165,7 +165,7 @@ void MLTrackReader::readTracksFromCSV(const std::string fileName)
 
             int recTrackId = std::stoi(row[9]);
             Track track;
-            track.recTrackId = recTrackId,
+            track.recTrackId = recTrackId;
             track.nHits = std::stoi(row[8]);// nHits
             track.centerX = 0;
             track.centerY = 0;
