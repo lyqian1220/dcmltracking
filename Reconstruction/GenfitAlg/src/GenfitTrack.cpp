@@ -765,8 +765,8 @@ bool GenfitTrack::StoreKalTrack(int PidType, const RecMdcTrack &recMdcTrack, Rec
     recMdcKalTrack->setCharge(fitState->getCharge(), PidType);
     // fit status
     // convention: -1:as default; 0:kalfit OK; 1: kalfit abandoned FIXME
-    recMdcKalTrack->setStat(0, FORWARD_FILTER, PidType);  // FIXME, 0 for fitSuccess
-    recMdcKalTrack->setStat(0, BACKWARD_FILTER, PidType); // FIXME, 0 for fitSuccess
+    recMdcKalTrack->setStat(0, FORWARD_FILTER, PidType);  // 0 for fit Success
+    recMdcKalTrack->setStat(0, BACKWARD_FILTER, PidType); // 0 for fit Success
     // number of stereo layers forward and backward filter
     recMdcKalTrack->setNster(nSterForward, FORWARD_FILTER, PidType);
     recMdcKalTrack->setNster(nSterBackward, BACKWARD_FILTER, PidType);
@@ -892,27 +892,85 @@ bool GenfitTrack::StoreKalTrack(int PidType, const RecMdcTrack &recMdcTrack, Rec
 bool GenfitTrack::StoreMdcTrack(int PidType, const RecMdcTrack &recMdcTrack, RecMdcKalTrack *recMdcKalTrack) const
 {
     GenfitMsg::Get() << MSG::DEBUG << fName << " Store Mdc track with pid " << PidType << endmsg;
+    recMdcKalTrack->setTrackId(recMdcTrack.trackId());
+    recMdcKalTrack->setCharge(recMdcTrack.charge(), PidType);
+    // convention: -1:as default; 0:kalfit OK; 1: kalfit abandoned FIXME
+    recMdcKalTrack->setStat(1, FORWARD_FILTER, PidType);  // 1 for fit failed
+    recMdcKalTrack->setStat(1, BACKWARD_FILTER, PidType); // 1 for fit failed
+    int nSterForward=0;//FIXME
+    int nSterBackward=0;//FIXME
+    int firstLayerForward=0;//FIXME
+    int firstLayerBackward=0;//FIXME
+    int lastLayerForward=0;
+    int lastLayerBackward=0;
+    int nLayer=0;
+    // mass
+    recMdcKalTrack->setMass(MASS[PidType], PidType); // FIXME
+    // first layer
+    recMdcKalTrack->setFirstLayer(firstLayerForward, FORWARD_FILTER, PidType);
+    recMdcKalTrack->setFirstLayer(firstLayerBackward, BACKWARD_FILTER, PidType);
+    // last layer
+    recMdcKalTrack->setLastLayer(lastLayerForward, FORWARD_FILTER, PidType);
+    recMdcKalTrack->setLastLayer(lastLayerBackward, BACKWARD_FILTER, PidType);
+    // number of stereo layers forward and backward filter
+    recMdcKalTrack->setNster(nSterForward, FORWARD_FILTER, PidType);
+    recMdcKalTrack->setNster(nSterBackward, BACKWARD_FILTER, PidType);
     // stat, chisq and ndf (0 : filter ; 1 : smoother;)
-    recMdcKalTrack->setStat(1, 0, PidType);// convention: -1:as default; 0:kalfit OK; 1: kalfit abandoned FIXME
-    recMdcKalTrack->setStat(1, 1, PidType);// convention: -1:as default; 0:kalfit OK; 1: kalfit abandoned FIXME
     recMdcKalTrack->setMass(MASS[PidType], PidType);
-    recMdcKalTrack->setChisq(recMdcTrack.chi2(), 0, PidType);
-    recMdcKalTrack->setChisq(recMdcTrack.chi2(), 1, PidType);
-    recMdcKalTrack->setNdf(recMdcTrack.ndof(), 0, PidType);
-    recMdcKalTrack->setNdf(recMdcTrack.ndof(), 1, PidType);
+    recMdcKalTrack->setChisq(recMdcTrack.chi2(), FORWARD_FILTER, PidType);
+    recMdcKalTrack->setChisq(recMdcTrack.chi2(), BACKWARD_FILTER, PidType);
+    recMdcKalTrack->setPxy(recMdcTrack.pxy(), PidType);
+    recMdcKalTrack->setPx(recMdcTrack.px(), PidType);
+    recMdcKalTrack->setPy(recMdcTrack.py(), PidType);
+    recMdcKalTrack->setPz(recMdcTrack.pz(), PidType);
+    recMdcKalTrack->setP(recMdcTrack.p(), PidType);
+    recMdcKalTrack->setTheta(recMdcTrack.theta(), PidType);
+    recMdcKalTrack->setPhi(recMdcTrack.phi(), PidType);
+    recMdcKalTrack->setX(recMdcTrack.x(), PidType);
+    recMdcKalTrack->setY(recMdcTrack.y(), PidType);
+    recMdcKalTrack->setZ(recMdcTrack.z(), PidType);
+    recMdcKalTrack->setR(recMdcTrack.r(), PidType);
+    recMdcKalTrack->setNdf(recMdcTrack.ndof(), FORWARD_FILTER, PidType);
+    recMdcKalTrack->setNdf(recMdcTrack.ndof(), BACKWARD_FILTER, PidType);
     recMdcKalTrack->setNhits(recMdcTrack.getNhits(), PidType);
+    recMdcKalTrack->setNlayer(nLayer, PidType);
+    recMdcKalTrack->setPoca(recMdcTrack.poca(), PidType);
     double helixTemp[5];
     for (int i = 0; i < 5; i++)
     {
         helixTemp[i] = recMdcTrack.helix(i);
     }
+    recMdcKalTrack->setZHelix(helixTemp, PidType);
     recMdcKalTrack->setFHelix(helixTemp, PidType);
+    recMdcKalTrack->setLHelix(helixTemp, PidType);
     double errTemp[15];
     for (int i = 0; i < 15; i++)
     {
         errTemp[i] = recMdcTrack.err(i);
     }
     recMdcKalTrack->setFError(errTemp, PidType);
+    recMdcKalTrack->setZError(errTemp, PidType);
+    recMdcKalTrack->setLError(errTemp, PidType);
+
+    //recMdcKalTrack->setLength(trackLengthFromPOCA2LastHit, PidType);
+    //recMdcKalTrack->setTof(tofFromPOCA2LastHit, PidType);
+    //// path length in each layer, 43 layers, no PID
+    //for (int iLayer = 0; iLayer < 43; ++iLayer)
+    //{
+    //    recMdcKalTrack->setPathl(pathLengthOnLayer[iLayer], iLayer);
+    //}
+    //// path SM ?
+    //recMdcKalTrack->setPathSM(pathSM, PidType);
+    //// phi of last point from POCA
+    //recMdcKalTrack->setFiTerm(fiTerm, PidType);
+    //// last helix pivot ?
+    //recMdcKalTrack->setLPivot(lastHitHelix.x(), PidType);
+    //// last point position ?
+    //recMdcKalTrack->setLPoint(lastHitPosition, PidType);
+    //// mdc helix parameter
+    //recMdcKalTrack->setTHelix(recMdcTrack.helix());
+    //// mdc helix error matrix
+    //recMdcKalTrack->setTError(recMdcTrack.err());
 
     return true;
 }
