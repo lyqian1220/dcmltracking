@@ -858,6 +858,8 @@ bool GenfitAlg::GetFittedStatePOCA(Helix &helix, GenfitTrack *genfitTrack, int r
     /// Track status at last hit
     Helix *helixTemp = new Helix(HepPoint3D(pocaToOrigin_pos.X(), pocaToOrigin_pos.Y(), pocaToOrigin_pos.Z()),
                                  Hep3Vector(pocaToOrigin_mom.X(), pocaToOrigin_mom.Y(), pocaToOrigin_mom.Z()), genfitTrack->GetPDGCharge(repID));
+    helixTemp->pivot(HepPoint3D(0., 0., 0.));
+
     helix = *helixTemp;
     delete helixTemp;
 
