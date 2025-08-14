@@ -43,7 +43,7 @@ MultiParticleGun::MultiParticleGun(const std::string &name, ISvcLocator *pSvcLoc
   // defaults are set so that something is always generated
 
   // Multi particle properties
-  declareProperty("ParticleNumber", m_nParticle = 1);
+  declareProperty("ParticleNumber", m_nParticle = 2);
   declareProperty("ParticlePDGList", m_ParticlePDGList = "211");
 
   declareProperty("Pt", m_requestedPt = 5.0);

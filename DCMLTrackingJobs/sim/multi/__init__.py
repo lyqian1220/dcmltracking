@@ -1,1 +1,2 @@
-from .multi import generate_sim_job
+from .generate_sim_multi_job import generate_sim_multi_job
+from .generate_sim_nby_job import generate_sim_nby_job

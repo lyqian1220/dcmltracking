@@ -7,6 +7,8 @@ def main():
     # Parse command line arguments
     parser = argparse.ArgumentParser(description="Generate simulation job scripts.")
     parser.add_argument('--module', type=str, default='single', help='Module name to use for generating job scripts.')
+    parser.add_argument('--function', type=str, default='generate_sim_job', 
+                       help='Function name in the module to call for generating jobs')
     parser.add_argument('--output_dir', type=str, default="dataset_job_dir", help='Base directory for train/validation/test')
     parser.add_argument('--total_event_number', type=int, default=1000000, help='Total number of events in the dataset')
     parser.add_argument('--dataset_division', type=float, nargs=3, default=[0.9, 0.05, 0.05], help='Division of dataset into train, validation, and test')
@@ -26,10 +28,10 @@ def main():
     # Dynamically import the specified module
     try:
         job_module = importlib.import_module(args.module)
-        generate_job_function = getattr(job_module, 'generate_sim_job')
+        generate_job_function = getattr(job_module, args.function)
     except (ModuleNotFoundError, AttributeError) as e:
         print(f"Error: {e}")
-        print(f"Ensure that the module '{args.module}' exists and contains a function")
+        print(f"Ensure that the module '{args.module}' exists and contains the function '{args.function}'")
         exit(1)
 
     # List all available functions in the module
@@ -44,7 +46,8 @@ def main():
         base_output_dir = args.output_dir
     else:
         base_output_dir = os.path.join(current_dir, args.output_dir)
-
+    
+    os.makedirs(base_output_dir, exist_ok=True)
     # Check dataset_division
     dataset_division = args.dataset_division
     if len(dataset_division) > 3:

@@ -1,10 +1,11 @@
 #!/bin/bash
 
-# Base directory containing train, validation, test folders
-BASE_DIR="/sharefs/bes/lyqian1220/dataset/250727_mumu"
-
-# Dataset splits
+# 基础目录
+BASE_DIR="/sharefs/bes/lyqian1220/dataset/pp"
+# 数据集拆分
 SPLITS=("train" "validation" "test")
+# 粒子类型变量（可根据需要添加其他类型，如e+、e-等）
+PARTICLES=("p+" "p-")
 
 # 遍历每个数据集目录
 for split in "${SPLITS[@]}"; do
@@ -16,41 +17,41 @@ for split in "${SPLITS[@]}"; do
         continue
     fi
     
-    # 匹配当前目录下所有的 txt 文件（排除日志文件）
-    txt_files=$(ls -1 "${SCRIPT_DIR}/sim_"*.txt 2>/dev/null | grep -vE "\.log$|\.err$")
-    
-    # 如果没有找到对应文件，跳过
-    if [ -z "$txt_files" ]; then
-        echo "Warning: No simulation txt files found in $SCRIPT_DIR. Skipping..."
-        continue
-    fi
-    
-    # 统计文件数量（即需要提交的进程数）
-    N_PROCESSES=$(echo "$txt_files" | wc -l)
-    
-    # 提取基础文件名（用于构建提交参数）
-    # 假设文件名格式统一为 sim_xxx_数字.txt，提取前缀部分
-    first_file=$(echo "$txt_files" | head -n 1)
-    SCRIPT_BASE=$(echo "$first_file" | sed -E 's/(sim_.+_)[:digit:]+\.txt/\1/')
-    
-    # 输出统计信息
-    echo "Found $N_PROCESSES simulation files in $SCRIPT_DIR"
-    
-    # 提交作业
-    LOG_BASE="${SCRIPT_DIR}/sim_"
-    
-    echo "Submitting $N_PROCESSES jobs in $split !!!!!!"
-    hep_sub map_func.sh \
-        -argu "${SCRIPT_BASE}%{ProcId}.txt" \
-        -n "$N_PROCESSES" \
-        -o "${LOG_BASE}%{ProcId}.txt.log" \
-        -e "${LOG_BASE}%{ProcId}.txt.err"
-    
-    if [ $? -eq 0 ]; then
-        echo "Successfully submitted jobs in $split"
-    else
-        echo "Error submitting jobs in $split"
-    fi
+    # 遍历每种粒子类型
+    for particle in "${PARTICLES[@]}"; do
+        # 匹配当前粒子类型的txt文件（排除日志和错误文件）
+        txt_files=$(find "$SCRIPT_DIR" -maxdepth 1 -type f -name "sim_${particle}_*.txt" ! -name "*.log" ! -name "*.err" | sort -V)
+        
+        # 如果没有找到对应文件，跳过
+        if [ -z "$txt_files" ]; then
+            echo "Warning: No simulation files for $particle in $SCRIPT_DIR. Skipping..."
+            continue
+        fi
+        
+        # 统计文件数量
+        N_PROCESSES=$(echo "$txt_files" | wc -l)
+        
+        # 生成作业参数模板和日志模板
+        first_file=$(echo "$txt_files" | head -n 1)
+        SCRIPT_TEMPLATE=$(echo "$first_file" | sed -E "s/(_)[0-9]+\.txt$/\1%{ProcId}.txt/")
+        LOG_BASE=$(echo "$first_file" | sed -E "s/([0-9]+\.txt)$/%{ProcId}.txt/")
+        
+        # 输出信息并提交作业
+        echo "Found $N_PROCESSES $particle files in $SCRIPT_DIR"
+        echo "Submitting $N_PROCESSES jobs for $particle in $split !!!!!!"
+        
+        hep_sub map_func.sh \
+            -argu "$SCRIPT_TEMPLATE" \
+            -n "$N_PROCESSES" \
+            -o "${LOG_BASE}.log" \
+            -e "${LOG_BASE}.err"
+        
+        if [ $? -eq 0 ]; then
+            echo "Successfully submitted $particle jobs in $split"
+        else
+            echo "Error submitting $particle jobs in $split"
+        fi
+    done
 done
 
 echo "All simulation jobs submitted."

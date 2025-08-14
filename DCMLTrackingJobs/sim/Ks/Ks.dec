@@ -1,0 +1,11 @@
+noPhotos
+Decay J/psi
+#Br  particle SINGLE  Pmin  Pmax Cos[theta]_min Cos[theta]_max phi_min phi_max;
+1.0  K_S0     SINGLE  0.    2.      -1.0           1.0;
+Enddecay
+
+Decay K_S0
+0.6920    pi+  pi-                          PHSP;
+Enddecay
+
+End

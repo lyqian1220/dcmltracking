@@ -1,9 +1,9 @@
 #include "$OFFLINEEVENTLOOPMGRROOT/share/OfflineEventLoopMgr_Option.txt"
 
-//*************job options for generator***************
-ApplicationMgr.DLLs += {"SingleParticleGun","BesServices"};
-ApplicationMgr.TopAlg += {"SingleParticleGun"};
-SingleParticleGun.ParticleNumber = PARTICLENUMBER;
+//*************job options for generator (MultiParticleGun)***************
+ApplicationMgr.DLLs += {"MultiParticleGun","BesServices"};
+ApplicationMgr.TopAlg += {"MultiParticleGun"};
+SingleParticleGun.ParticleNumber = 2;
 SingleParticleGun.PdgCode = "PARTICLEPDG";
 SingleParticleGun.MinPt = 0.15;
 SingleParticleGun.MaxPt = 1.5;
@@ -20,7 +20,7 @@ BesRndmGenSvc.RndmSeed = SEED;
 //**************job options for detector simulation******************
 #include "$BESSIMROOT/share/G4Svc_BesSim.txt"
 G4Svc.BoostLab = false;
-G4Svc.FADSMacro = "run.mac";
+//G4Svc.FADSMacro = "run.mac";
 
 //configure for calibration constants
 #include "$CALIBSVCROOT/share/calibConfig_sim.txt"
@@ -30,14 +30,14 @@ G4Svc.FADSMacro = "run.mac";
 #include "$MAGNETICFIELDROOT/share/MagneticField.txt"
 #include "$MLT0DUMMYROOT/share/job_T0Dummy.txt"
 #include "$DUMPEVENTALGROOT/share/jobOptions_MdcDumpAlg.txt"
-  MdcDumpAlg.csvFileName="OUTPUTDIR/single_PARTICLENAME.csv";
+  MdcDumpAlg.csvFileName="OUTPUTDIR/csv/PARTICLENAME_FILEID.csv";
 #include "$ROOTIOROOT/share/jobOptions_Digi2Root_MC_MDC.txt"
 #include "$CALIBSVCROOT/share/calibConfig_rec_mc.txt"
 
 // run ID
 RealizationSvc.RunIdList = {-55780,0,-55800};
 
-RootCnvSvc.digiRootOutputFile = "OUTPUTDIR/multi_mixed_PARTICLENAME_FILEID.rtraw";
+RootCnvSvc.digiRootOutputFile = "OUTPUTDIR/rtraw/PARTICLENAME_mixed_FILEID.rtraw";
 
 MessageSvc.OutputLevel  = 5;
 

@@ -7,8 +7,10 @@ def generate_sim_job(base_output_dir, total_data_set, dataset_division, max_even
     current_dir = os.path.dirname(os.path.abspath(__file__))
 
     # 定义粒子 PDG 码和名称列表
-    particles = ['13', '-13']
-    particle_names = ['mu-', 'mu+']
+    # particles = ['11', '-11', '13', '-13', '211', '-211', '321', '-321', '2212', '-2212']
+    # particle_names = ['e-', 'e+', 'mu-', 'mu+', 'pi+', 'pi-', 'K+', 'K-', 'p+', 'p-']
+    particles = ['2212', '-2212']
+    particle_names = ['p+', 'p-']
     n_particles = len(particles)
 
     # 计算每个粒子在每个数据集的事件数
