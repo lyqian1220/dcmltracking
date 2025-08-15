@@ -1,6 +1,8 @@
-#pragma once
+#ifndef MLTrackReader_h
+#define MLTrackReader_h
 
 #include "MLTrackingAlgBase.h"
+
 ///
 /// MLTrackReader is an algorithm to read ML tracks and hits from CSV files.
 ///
@@ -18,10 +20,10 @@ public:
     StatusCode finalize();
 
 private:
-    std::string mlTrackFile;
-    std::string mlHitsFile;
-    int evtMax;
-    int iEvent{0};
+    std::string m_MLTrackFile;
+    std::string m_MLHitsFile;
+    int m_evtMax;
+    int m_iEvent{0};
 
     std::map<std::pair<int, int>, Tracks> trackMap; // <run,eventId>, map of recTrackId and track, <<run,eventId>, vector of Track>
     std::map<std::pair<int, int>, Tracks>::iterator trackMapIter; // iterator for track map
@@ -32,5 +34,7 @@ private:
     void readHitsFromCSV(const std::string filename);   // read hits from csv file
     void readTracksFromCSV(const std::string filename); // read tracks from csv file
 
-    void storeTracks();
+    void storeTrack();
+    void storeHits(int trackId, HitRefVec &hitRefVec);
 };
+#endif
