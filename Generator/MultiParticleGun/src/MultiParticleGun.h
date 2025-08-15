@@ -42,6 +42,9 @@ struct MultiEnergyMode {
 struct MultiVertexMode {
   enum { Fixed = 1, PolarUmiformMode = 2 }; // PloarUmiformMode:Uniformly distributed along the rho and z directions in cylindrical coordinates.
 };
+struct VertexMode {
+  enum { Fixed = 1, PolarUmiformMode = 2 }; // PloarUmiformMode:Uniformly distributed along the rho and z directions in cylindrical coordinates.
+};
 
 class MultiParticleGun:public GenModule {
 public:

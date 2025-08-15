@@ -87,8 +87,6 @@ def generate_sim_job(base_output_dir, total_data_set, dataset_division, max_even
                 with open(sim_template_path, "r") as f:
                     sim_content = f.read()
 
-                # 替换模板变量（无需额外处理 csv/rtraw 路径，因为模板已写死）
-                sim_content = sim_content.replace("PARTICLEPDG", particles[k])
                 sim_content = sim_content.replace("PARTICLENAME", particle_names[k])
                 sim_content = sim_content.replace("SEED", str(seed))
                 sim_content = sim_content.replace("FILEID", str(script_id))

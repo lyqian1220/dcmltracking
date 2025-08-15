@@ -11,7 +11,7 @@ find_package(BOSS REQUIRED)
 #[============================================[
      Replace 8.x.x with the actual version
 ]============================================]
-set(TARGET_BOSS_VERSION "8.0.0-pre3")
+set(TARGET_BOSS_VERSION "8.0.0-pre4")
 
 if(NOT BOSS_VERSION STREQUAL ${TARGET_BOSS_VERSION})
   message(FATAL_ERROR "BOSS version mismatch: expected ${TARGET_BOSS_VERSION}, found ${BOSS_VERSION}")

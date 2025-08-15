@@ -161,22 +161,22 @@ void MLTrackReader::readTracksFromCSV(const std::string fileName)
 
             // data: run,event,t_event,t_particle,rec_trackIndex,purity,efficiency,nHitsRecOnMcParticle,nHitsOnMcParticle,allHitsRec,track,beta_sel,momx,momy,momz,posx,posy,posz,charge
 
-            std::pair<int, int> evt_label(9989, std::stoi(row[1])); // Assuming row[0] is runNumber, row[1] is eventNumber
+            std::pair<int, int> evt_label(abs(std::stoi(row[1])), std::stoi(row[2]));
 
-            int recTrackId = std::stoi(row[9]);
+            int recTrackId = std::stoi(row[10]);
             Track track;
             track.recTrackId = recTrackId;
-            track.nHits = std::stoi(row[8]);// nHits
+            track.nHits = std::stoi(row[9]);// nHits
             track.centerX = 0;
             track.centerY = 0;
             track.centerZ = 0;
-            track.momX = std::stod(row[11]);// momX
-            track.momY = std::stod(row[12]);// momY
-            track.momZ = std::stod(row[13]);// momZ
-            track.posX = std::stod(row[14]);// posX
-            track.posY = std::stod(row[15]);// posY
-            track.posZ = std::stod(row[16]);// posZ
-            track.charge = std::stod(row[17]) > 0.5 ? 1 : -1; // charge
+            track.momX = std::stod(row[12]);// momX
+            track.momY = std::stod(row[13]);// momY
+            track.momZ = std::stod(row[14]);// momZ
+            track.posX = std::stod(row[15]);// posX
+            track.posY = std::stod(row[16]);// posY
+            track.posZ = std::stod(row[17]);// posZ
+            track.charge = std::stod(row[18]) > 0.5 ? 1 : -1; // charge
             trackMap[evt_label].push_back(track);
         }
         catch (const std::exception &e)
@@ -246,20 +246,20 @@ void MLTrackReader::readHitsFromCSV(const std::string fileName)
                 row.push_back(cell);
             }
 
-            // Data: run,event,t_event,t_particle,t_trackIndex,recTrackId,if_cond,p_beta,if_rec,p_momx,p_momy,p_momz,p_posx,p_posy,p_posz,
+            // Data: event,t_run,t_event,t_particle,t_trackIndex,recTrackId,if_cond,p_beta,if_rec,p_momx,p_momy,p_momz,p_posx,p_posy,p_posz,
             // p_charge,t_gid,t_middle_x,t_middle_y,t_rawdriftDist,t_rawD    riftDistErr,t_tdc,p_ccoords_0,p_ccoords_1,p_ccoords_2
 
-            std::pair<int, int> evt_label(9989, std::stoi(row[1]));
+            std::pair<int, int> evt_label(abs(std::stoi(row[1])), std::stoi(row[2]));
 
-            if (1 == std::stoi(row[7])) // ifRec == 1
+            if (1 == std::stoi(row[8])) // ifRec == 1
             {
                 int recTrackId = std::stoi(row[4]);
                 Hit hit = {
                     recTrackId,
-                    std::stoi(row[15]), // gid
-                    std::stod(row[18]), // driftDist
-                    std::stod(row[19]), // driftDistErr
-                    std::stod(row[13])  // posZ
+                    std::stoi(row[16]), // gid
+                    std::stod(row[19]), // driftDist
+                    std::stod(row[20]), // driftDistErr
+                    std::stod(row[14])  // posZ
                 };
                 hitsMap[evt_label][recTrackId].push_back(hit);
             }

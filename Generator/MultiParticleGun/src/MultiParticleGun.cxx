@@ -45,16 +45,17 @@ MultiParticleGun::MultiParticleGun(const std::string &name, ISvcLocator *pSvcLoc
   // Multi particle properties
   declareProperty("ParticleNumber", m_nParticle = 2);
   declareProperty("ParticlePDGList", m_ParticlePDGList = "211");
+  declareProperty("VertexMode", m_vertexGenMode = VertexMode::Fixed);
 
   declareProperty("Pt", m_requestedPt = 5.0);
   declareProperty("E", m_requestedE = 5.0);
   declareProperty("Phi", m_requestedPhi = 0.0);
   declareProperty("Theta", m_requestedTheta = 3.14 / 4.0);
 
-  declareProperty( "MinVertexR", m_MinVertexR = 0.);
-  declareProperty( "MaxVertexR", m_MaxVertexR = 810.);
-  declareProperty( "MinVertexZ", m_MinVertexZ = -100.);
-  declareProperty( "MaxVertexZ", m_MaxVertexZ = 100.);
+  declareProperty("MinVertexR", m_MinVertexR = 0.);
+  declareProperty("MaxVertexR", m_MaxVertexR = 810.);
+  declareProperty("MinVertexZ", m_MinVertexZ = -100.);
+  declareProperty("MaxVertexZ", m_MaxVertexZ = 100.);
 
   declareProperty("VertexX", m_requestedX = 0.0);
   declareProperty("VertexY", m_requestedY = 0.0);
@@ -298,27 +299,27 @@ StatusCode MultiParticleGun::fillEvt(GenEvent *evt)
   {
     v1 = new GenVertex(m_fourPosList[i]);
 
-    //std::cout << " MultiParticleGun::fillEvt --> " << std::endl;
-    //std::cout << " Particle number:: " << i << std::endl;
-    //std::cout << " Particle ID:: " << m_particlelist[i] << std::endl;
-    //std::cout << " Number of particles:: " << m_nParticle << std::endl;
-    //std::cout << " Event number:: " << m_events << std::endl;
-    //std::cout << " vertex.x = " << m_fourPosList[i].x()
-    //          << " vertex.y = " << m_fourPosList[i].y()
-    //          << " vertex.z = " << m_fourPosList[i].z()
-    //          << " vertex.t = " << m_fourPosList[i].t() << std::endl;
+    std::cout << " MultiParticleGun::fillEvt --> " << std::endl;
+    std::cout << " Particle number:: " << i << std::endl;
+    std::cout << " Particle ID:: " << m_particlelist[i] << std::endl;
+    std::cout << " Number of particles:: " << m_nParticle << std::endl;
+    std::cout << " Event number:: " << m_events << std::endl;
+    std::cout << " vertex.x = " << m_fourPosList[i].x()
+              << " vertex.y = " << m_fourPosList[i].y()
+              << " vertex.z = " << m_fourPosList[i].z()
+              << " vertex.t = " << m_fourPosList[i].t() << std::endl;
 
-    //std::cout << " momentum.x = " << m_fourMomList[i].x()
-    //          << " momentum.y = " << m_fourMomList[i].y()
-    //          << " momentum.z = " << m_fourMomList[i].z()
-    //          << " momentum.t = " << m_fourMomList[i].t() << std::endl;
+    std::cout << " momentum.x = " << m_fourMomList[i].x()
+              << " momentum.y = " << m_fourMomList[i].y()
+              << " momentum.z = " << m_fourMomList[i].z()
+              << " momentum.t = " << m_fourMomList[i].t() << std::endl;
 
     evt->add_vertex(v1);
     v1->add_particle_out(new GenParticle(m_fourMomList[i], m_particlelist[i], 1));
 
-    //std::cout << " particles_size = " << evt->particles_size()
-    //          << " vertices_size = " << evt->vertices_size()
-    //          << std::endl;
+    std::cout << " particles_size = " << evt->particles_size()
+              << " vertices_size = " << evt->vertices_size()
+              << std::endl;
 
     evt->set_signal_process_id(SINGLE);
     evt->set_random_states(m_seeds);

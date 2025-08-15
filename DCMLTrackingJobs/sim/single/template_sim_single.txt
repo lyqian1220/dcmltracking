@@ -30,7 +30,6 @@ G4Svc.BoostLab = false;
 #include "$MLT0DUMMYROOT/share/job_T0Dummy.txt"
 #include "$DUMPEVENTALGROOT/share/jobOptions_MdcDumpAlg.txt"
   MdcDumpAlg.csvFileName="OUTPUTDIR/csv/single_PARTICLENAME_FILEID.csv";
-
 #include "$ROOTIOROOT/share/jobOptions_Digi2Root_MC_MDC.txt"
 #include "$CALIBSVCROOT/share/calibConfig_rec_mc.txt"
 

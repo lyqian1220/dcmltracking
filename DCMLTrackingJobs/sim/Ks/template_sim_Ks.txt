@@ -1,48 +1,39 @@
+//DENG Zi-yan 2008-03-17
+
 #include "$OFFLINEEVENTLOOPMGRROOT/share/OfflineEventLoopMgr_Option.txt"
 
 //*************job options for EvtGen***************
 #include "$BESEVTGENROOT/share/BesEvtGen.txt"
 EvtDecay.ParentParticle="J/psi";
-EvtDecay.userDecayTableName = "Ks.dec";
+EvtDecay.userDecayTableName = "/scratchfs/atlas/lyqian1220/dcmltracking/DCMLTrackingJobs/sim/Ks/Ks.dec";
+//must absolute path
 
 //**************job options for random number************************
 BesRndmGenSvc.RndmSeed = SEED;
 
 //**************job options for detector simulation******************
 #include "$BESSIMROOT/share/G4Svc_BesSim.txt"
-BesSim.CgemDigitizer = 2;// 2: geo projection, 3: full digitization
-BesSim.AsciiFlag = "0000000000";
-G4Svc.BoostLab = false;
-
-//*****run simulation job without material of subdetectors*****
-//0:no construct; 1:construct from G4 code; 2:construct from GDML(default)
-BesSim.Cgem    = 0; MdcGeomSvc.useCGEM=false;
-BesSim.Mdc     = 1;
-BesSim.Tof     = 1;
-BesSim.Emc     = 1;
-BesSim.Muc     = 1;
-BesSim.PipeSCM = 1;
-
-CgemDigitizerSvc.LUTFilePath = "/cvmfs/bes3.ihep.ac.cn/bes3sw/Boss/mdcu/CgemBoss/6.6.5.g/tmp/CGEM_cosmic_look_up_table_17.root";
 
 //configure for calibration constants
 #include "$CALIBSVCROOT/share/calibConfig_sim.txt"
-
+#include "$BESEVENTMIXERROOT/share/jobOptions_EventMixer_rec.txt"
+#include "$DETVERSVCROOT/share/joboptions_DetVerSvc.txt"
+#include "$CALIBSVCROOT/share/job-CalibData.txt"
+#include "$MAGNETICFIELDROOT/share/MagneticField.txt"
+#include "$MLT0DUMMYROOT/share/job_T0Dummy.txt"
 #include "$DUMPEVENTALGROOT/share/jobOptions_MdcDumpAlg.txt"
   MdcDumpAlg.csvFileName="OUTPUTDIR/csv/PARTICLENAME_FILEID.csv";
+#include "$ROOTIOROOT/share/jobOptions_Digi2Root.txt"
+#include "$CALIBSVCROOT/share/calibConfig_rec_mc.txt"
 
 // run ID
 RealizationSvc.RunIdList = {-55780,0,-55800};
 
-#include "$ROOTIOROOT/share/jobOptions_Digi2Root.txt"
-RootWriter.ItemList += { "/Event/MC/MdcMcHitCol#1"};
-RootWriter.ItemList += { "/Event/MC/CgemMcHitCol#1"};
 RootCnvSvc.digiRootOutputFile = "OUTPUTDIR/rtraw/PARTICLENAME_FILEID.rtraw";
 
 // OUTPUT PRINTOUT LEVEL
 // Set output level threshold (2=DEBUG, 3=INFO, 4=WARNING, 5=ERROR, 6=FATAL )
-MessageSvc.OutputLevel  = 5;
+MessageSvc.OutputLevel = 5;
 
 // Number of events to be processed (default is 10)
 ApplicationMgr.EvtMax = EVTMAX;
-
