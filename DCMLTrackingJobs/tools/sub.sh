@@ -1,11 +1,11 @@
 #!/bin/bash
 
 # 基础目录
-BASE_DIR="/sharefs/bes/lyqian1220/dataset/Ks"
+BASE_DIR="/sharefs/bes/lyqian1220/dataset/multi2"
 # 数据集拆分
 SPLITS=("train" "validation" "test")
 # 粒子类型变量（可根据需要添加其他类型，如e+、e-等）
-PARTICLES=("Ks")
+PARTICLES=("multi")
 
 # 遍历每个数据集目录
 for split in "${SPLITS[@]}"; do

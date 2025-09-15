@@ -1,13 +1,14 @@
 #!/bin/bash
 
 # Base directory containing train, validation, test folders
-BASE_DIR="/sharefs/bes/lyqian1220/dataset/250727_mumu"
+BASE_DIR="/sharefs/bes/lyqian1220/dataset/pipi4RL"
 
 # Dataset splits
+# SPLITS=("train" "validation" "test")
 SPLITS=("train" "validation" "test")
 
 # Particle names (需与生成的sim_xxx_*.txt中的粒子名一致)
-PARTICLES=("mu-" "mu+")  # 这里根据你的实际粒子名修改（原示例是mu-和mu+）
+PARTICLES=("pi-" "pi+")  # 这里根据你的实际粒子名修改（原示例是mu-和mu+）
 
 # 遍历每个数据集目录
 for split in "${SPLITS[@]}"; do
