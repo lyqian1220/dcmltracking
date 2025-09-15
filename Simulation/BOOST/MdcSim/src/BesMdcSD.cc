@@ -161,7 +161,6 @@ G4bool BesMdcSD::ProcessHits( G4Step* aStep, G4TouchableHistory* ) {
   G4int trackID = gTrack->GetTrackID(); // G4 track ID of current track.
   G4int truthID, g4TrackID;
   GetCurrentTrackIndex( truthID, g4TrackID ); // ID of current primary track.
-  std::cout<<"truthID: "<<truthID<<", trackID: "<<trackID<<std::endl;
   G4double theta = gTrack->GetMomentumDirection().theta();
 
   G4ThreeVector hitPosition( 0, 0, 0 );
