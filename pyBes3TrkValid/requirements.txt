@@ -1,0 +1,4 @@
+uproot>=5.5.1
+awkward>2.7.2
+pybes3>=0.1.2.1
+matplotlib
