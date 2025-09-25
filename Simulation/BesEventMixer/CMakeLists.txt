@@ -1,0 +1,18 @@
+boss_add_module(BesEventMixer
+    SOURCES
+        src/MixerAlg.cxx
+    LINK
+        CLHEP::CLHEP
+        Gaudi::GaudiKernel
+        HltEvent
+        RawDataCnv
+        RootCnvSvcLib
+        TrigEvent
+        IRawFile
+        BesTimerSvcLib
+        DataInfoSvcLib
+        RawFile
+        RealizationSvcLib
+        BesRndmGenSvcLib
+)
+add_compile_definitions(DEBUG_LEVEL=0)

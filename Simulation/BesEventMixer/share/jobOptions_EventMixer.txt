@@ -1,0 +1,90 @@
+//--------------------------------------------------------------
+// General Application Configuration options
+//--------------------------------------------------------------
+#include "$ROOTIOROOT/share/jobOptions_ReadRoot.txt"
+#include "$OFFLINEEVENTLOOPMGRROOT/share/OfflineEventLoopMgr_Option.txt"
+#include "$REALIZATIONSVCROOT/share/jobOptions_Realization.txt"
+
+ApplicationMgr.DLLs += {"RawDataCnv","BesEventMixer"};
+ApplicationMgr.DLLs   += {"BesServices"};
+
+//--------------------------------------------------------------
+// Private Application Configuration options
+//--------------------------------------------------------------
+
+ApplicationMgr.TopAlg = { "StoreExplorerAlg" , "MixerAlg"};
+StoreExplorerAlg.PrintFreq=1;
+
+ApplicationMgr.DLLs   += { "BesTimerSvc"};
+ApplicationMgr.ExtSvc += { "BesTimerSvc"};
+//--------------------------------------------------------------
+// Set output level threshold (2=DEBUG, 3=INFO, 4=WARNING, 5=ERROR, 6=FATAL )
+//--------------------------------------------------------------
+
+MessageSvc.OutputLevel      = 5;
+
+//--------------------------------------------------------------
+// Event related parameters
+//--------------------------------------------------------------
+
+ApplicationMgr.EvtMax = 50000;
+
+//ROOT input data file
+EventCnvSvc.digiRootInputFile ={
+"/ihepbatch/besd01/swtest/653b/100721/eFrmJpsi10.rtraw",
+"/ihepbatch/besd01/swtest/653b/100721/eFrmJpsi1.rtraw",
+"/ihepbatch/besd01/swtest/653b/100721/eFrmJpsi2.rtraw",
+"/ihepbatch/besd01/swtest/653b/100721/eFrmJpsi3.rtraw",
+"/ihepbatch/besd01/swtest/653b/100721/eFrmJpsi4.rtraw",
+"/ihepbatch/besd01/swtest/653b/100721/eFrmJpsi5.rtraw",
+"/ihepbatch/besd01/swtest/653b/100721/eFrmJpsi6.rtraw",
+"/ihepbatch/besd01/swtest/653b/100721/eFrmJpsi7.rtraw",
+"/ihepbatch/besd01/swtest/653b/100721/eFrmJpsi8.rtraw",
+"/ihepbatch/besd01/swtest/653b/100721/eFrmJpsi9.rtraw"
+};
+
+// use database to get background data by default
+RealizationSvc.IfUseDB = true;
+RealizationSvc.IfReadRanTrg = true;
+DatabaseSvc.DbType="mysql";
+// local files used if no database service requested
+MixerAlg.BackgroundDataFiles =
+{"/besfs/offline/data/randomtrg/round02/run_0007929_RandomTrg_file001_SFO-1.raw"};
+
+// mix digits of selected subdetectors only
+MixerAlg.MixMdcDigi = true;
+MixerAlg.MixEmcDigi = true;
+MixerAlg.MixMucDigi = true;
+MixerAlg.MixTofDigi = true;
+// Number of bg events to be mixed with one MC event
+MixerAlg.NBgEventsToSignal = 1;
+// When bg data file exhausted, replay events from the beginning
+//MixerAlg.LoopBgData = true;
+
+Builder.RawDataCnvConfFile = "$RAWDATACNVROOT/share/RawDataCnvConf.conf";
+MucBuilder.Fec2IdMap = "$RAWDATACNVROOT/share/MucFec2Id.map";
+MixerAlg.RawDataReviseConfFile = "$RAWDATACNVROOT/share/Config4Revise.json";
+
+//true: Database query statements in jobOptions can be used; false: Database
+//query statements in jobOptions can NOT be used
+MixerAlg.DBUserRequest = false;
+
+MixerAlg.IfSkip = true;
+MixerAlg.NSkip = 150;
+MixerAlg.OutPut = true;
+MixerAlg.SmearT0 = false;
+MixerAlg.MaxLoop = 1;
+MixerAlg.ReadBGMethod = 0;
+//-----------------------------------
+// Database query statements (if several statements set,
+// they are combined by logical AND)
+//-----------------------------------
+// select given run
+//MixerAlg.RandomTrgRun = 4530;
+// select all runs in given range
+//MixerAlg.RandomTrgRunRange = {"4510","4540"};
+// select all runs within given time range
+//MixerAlg.RandomTrgTimeRange = {"2008-07-10 00:00:00","2008-08-20 00:00:00"};
+
+ApplicationMgr.HistogramPersistency = "ROOT";
+NTupleSvc.Output = { "FILE1 DATAFILE='temp.root' OPT='NEW' TYP='ROOT'"};

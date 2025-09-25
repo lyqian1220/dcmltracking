@@ -1,0 +1,53 @@
+//--------------------------------------------------------------
+// General Application Configuration options
+//--------------------------------------------------------------
+#include "$REALIZATIONSVCROOT/share/jobOptions_Realization_rec.txt"
+
+ApplicationMgr.DLLs += {"RawDataCnv","BesEventMixer"};
+ApplicationMgr.DLLs   += {"BesServices"};
+
+//--------------------------------------------------------------
+// Private Application Configuration options
+//--------------------------------------------------------------
+
+ApplicationMgr.TopAlg += { "MixerAlg"};
+StoreExplorerAlg.PrintFreq=1;
+
+ApplicationMgr.DLLs   += { "BesTimerSvc"};
+ApplicationMgr.ExtSvc += { "BesTimerSvc"};
+
+// use database to get background data by default
+RealizationSvc.IfUseDB = true;
+
+// local files used if no database service requested
+MixerAlg.BackgroundDataFiles =
+{"/besfs/offline/data/randomtrg/round02/run_0007929_RandomTrg_file001_SFO-1.raw"};
+
+// mix digits of selected subdetectors only
+MixerAlg.MixMdcDigi = true;
+MixerAlg.MixEmcDigi = true;
+MixerAlg.MixMucDigi = true;
+MixerAlg.MixTofDigi = true;
+// Number of bg events to be mixed with one MC event
+MixerAlg.NBgEventsToSignal = 1;
+// When bg data file exhausted, replay events from the beginning
+//MixerAlg.LoopBgData = true;
+//MixerAlg.NumRanTrgEvents = 0;
+
+Builder.RawDataCnvConfFile = "$RAWDATACNVROOT/share/RawDataCnvConf.conf";
+MucBuilder.Fec2IdMap = "$RAWDATACNVROOT/share/MucFec2Id.map";
+MixerAlg.RawDataReviseConfFile = "$RAWDATACNVROOT/share/Config4Revise.json";
+
+//true: Database query statements in jobOptions can be used; false: Database
+//query statements in jobOptions can NOT be used
+MixerAlg.DBUserRequest = false;
+
+//output root file
+MixerAlg.OutPut = false;
+MixerAlg.SmearT0 = false;
+MixerAlg.MaxLoop = 1;
+
+MixerAlg.UsingFilter = true;
+
+MixerAlg.IfSkip = true;
+MixerAlg.NSkip = 150;
