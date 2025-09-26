@@ -402,8 +402,6 @@ StatusCode MdcDumpAlg::execute()
         csvFile
             << run << ","
             << evt << ","
-            << truthID << ","
-            << trackID << ","
             << adjustedTrackId << ","
             << gid << ","
             << layer << ","
@@ -432,7 +430,6 @@ StatusCode MdcDumpAlg::execute()
             << initialMomX << ","
             << initialMomY << ","
             << initialMomZ << ","
-            << process << ","
             << endl;
     }
 
@@ -465,9 +462,10 @@ bool MdcDumpAlg::openCsvFile()
         std::cout << "iEvent " << iEvent << " maxBatchSize " << maxBatchSize << std::endl;
     }
 
-    csvFile << "run,event,truthID,trackID,trackIndex,gid,layer,wire,localLayer,sLayer,rawDriftDist,rawDriftDistErr,middleX,middleY,"
+    csvFile << "run,event,trackIndex,gid,layer,wire,localLayer,sLayer,rawDriftDist,rawDriftDistErr,middleX,middleY,"
             << "isSignal,PID,charge,turnId,scaledFltLen,lrAmbig,"
-            << "posX,posY,posZ,momX,momY,momZ,initialPosX,initialPosY,initialPosZ,initialMomX,initialMomY,initialMomZ,process" << std::endl;
+            << "posX,posY,posZ,momX,momY,momZ,initialPosX,initialPosY,initialPosZ,initialMomX,initialMomY,initialMomZ" << std::endl;
+    
 
     iFile++;
     return true;
