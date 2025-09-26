@@ -1,2 +1,5 @@
 2020-10-21  Zhang Jiawei <zhangjiawei@ihep.ac.cn>
 	* add "dump" option to output the mixed EventNo 
+
+2025-9-26 Zhangyao <zhangyao@ihep.ac.cn>
+    * change the trackIndex of MDC digit

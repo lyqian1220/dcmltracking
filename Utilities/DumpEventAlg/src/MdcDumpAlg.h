@@ -43,10 +43,7 @@ private:
     int maxBatchSize{50000}; // max number of events in one file
     int debug{0};
     int minHits{6};          // min number of hits for a good track
-    int m_pdgCode;
-    int nParticle;
-    std::string ParticlePDGList; // List of particle PDG codes to consider
-    std::vector<int> particlelist;
+    std::vector<int> particleList;
     std::map<std::tuple<int, int, int>, int> idTupleCount;
 
 };
