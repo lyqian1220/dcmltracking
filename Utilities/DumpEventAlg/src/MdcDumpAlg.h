@@ -47,5 +47,6 @@ private:
     int nParticle;
     std::string ParticlePDGList; // List of particle PDG codes to consider
     std::vector<int> particlelist;
+    std::map<std::tuple<int, int, int>, int> idTupleCount;
 
 };
