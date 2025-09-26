@@ -203,8 +203,7 @@ StatusCode MdcDumpAlg::execute()
                 PID = mcHit->getCurrentTrackPID();
             }
 
-            double divided = static_cast<double>(trackIndex) / 10000.0;
-            int trackID = static_cast<int>(std::round(divided));
+            int trackID = trackIndex / 10000;
             int truthID = trackIndex % 10000;
             std::tuple<int, int, int> idTuple = {truthID, trackID, PID};
             idTupleCount[idTuple]++;
