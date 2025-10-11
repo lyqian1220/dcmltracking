@@ -265,7 +265,7 @@ StatusCode MdcDumpAlg::execute()
         const auto& stats = entry.second;
         
         if (stats.nhits < 6 || stats.nlayers.size() < 6) {
-            noiseTracks.insert(idTuple); // 标记为噪声track
+            noiseTracks.insert(idTuple);
         }
     }
 
@@ -323,10 +323,8 @@ StatusCode MdcDumpAlg::execute()
     std::map<int, int> old2new;
     int newId = 1;
 
-    // MdcDigiVec::const_iterator Digi;
-    // for (Digi = mdcDigiVec.begin(); Digi != mdcDigiVec.end(); Digi++)
     int nDigi = 0;
-    MdcDigiCol::const_iterator Digi;  // MdcDigiCol的const迭代器
+    MdcDigiCol::const_iterator Digi;
     for (Digi = newDigiCol->begin(); Digi != newDigiCol->end(); ++Digi)
     {
         bool isMarkedNoise = false;

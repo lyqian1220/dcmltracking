@@ -46,12 +46,12 @@ private:
     int minHits{6};          // min number of hits for a good track
     std::vector<int> motherParticleList;
     std::vector<std::string> targetProcess;
-    // std::map<std::tuple<int, int>, int> idTupleCount;
+
     struct TrackStatistics {
         int nhits = 0;              // Count if {truthID, trackID} pairs
-        std::set<unsigned> nlayers;      // the layers for every {truthID, trackID} pair
-        int mother = 0;        // the mother PID for every truthID
-        std::string process; // the processes for every {truthID, trackID} pair
+        std::set<unsigned> nlayers; // the layers for every {truthID, trackID} pair
+        int mother = 0;             // the mother PID for every truthID
+        std::string process;        // the processes for every {truthID, trackID} pair
     };
 
     // Map to store statistics, keyed by (truthID, trackID) tuple
