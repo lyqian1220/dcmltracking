@@ -19,7 +19,7 @@ BesRndmGenSvc.RndmSeed = SEED;
 //**************job options for detector simulation******************
 #include "$BESSIMROOT/share/G4Svc_BesSim.txt"
 G4Svc.BoostLab = false;
-G4Svc.FADSMacro = "run.mac";
+//G4Svc.FADSMacro = "run.mac";
 
 //configure for calibration constants
 #include "$CALIBSVCROOT/share/calibConfig_sim.txt"
@@ -30,6 +30,8 @@ G4Svc.FADSMacro = "run.mac";
 #include "$MLT0DUMMYROOT/share/job_T0Dummy.txt"
 #include "$DUMPEVENTALGROOT/share/jobOptions_MdcDumpAlg.txt"
   MdcDumpAlg.csvFileName="OUTPUTDIR/csv/single_PARTICLENAME_FILEID.csv";
+  MdcDumpAlg.motherParticleList={-1};
+  MdcDumpAlg.targetProcess={"Generator"};
 #include "$ROOTIOROOT/share/jobOptions_Digi2Root_MC_MDC.txt"
 #include "$CALIBSVCROOT/share/calibConfig_rec_mc.txt"
 

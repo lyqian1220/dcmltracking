@@ -1,0 +1,31 @@
+#!/bin/bash
+cp $PRINTMCINFO/share/jobOptions_head.txt jobOptions.txt
+#print level
+echo "truth.PrintLevel = $1;">>jobOptions.txt
+#echo "$1">>jobOptions.txt
+#echo ";">>jobOptions.txt
+
+#FIle name
+echo "truth.FileName = \"$2\";">>jobOptions.txt
+#echo "\"$2\";">>jobOptions.txt
+
+#EvtMax
+echo "MessageSvc.OutputLevel = 5;">>jobOptions.txt
+echo "ApplicationMgr.EvtMax = $3;">>jobOptions.txt
+#echo "$3">>jobOptions.txt
+
+#input data files
+echo "EventCnvSvc.digiRootInputFile = {">>jobOptions.txt
+let n=1
+for arg in "$@"
+do
+  if test $n -ge 4
+  then
+  echo "\"$arg\",">>jobOptions.txt
+  echo "\" \" ">>jobOptions.txt
+  fi
+let n++
+done
+echo "};">>jobOptions.txt
+  boss -q jobOptions.txt
+  #rm jobOptions.txt

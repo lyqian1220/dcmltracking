@@ -5,3 +5,4 @@
 
 ApplicationMgr.DLLs += {"DumpEventAlg"};
 ApplicationMgr.TopAlg += {"MdcDumpAlg"};
+RootWriter.AcceptAlgs = {"MdcDumpAlg"};

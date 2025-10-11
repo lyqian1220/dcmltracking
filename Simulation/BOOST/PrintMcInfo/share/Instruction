@@ -1,0 +1,18 @@
+//An algorithm used for printing MC information
+
+//*******************************************
+//you can use the file "jobOption_print.txt "
+
+//or you can use the shell script which helps us to build 
+//a jobOption file.
+//parameters for the shell script(at least four):
+//first : printLevel of the algorithm
+//	  0:only Decay tree
+//	  1:add the particle information of momentum and so on
+//        2:add the hit information
+//second: output filename
+//third : how many events want to run
+//fourth: input data file
+//*    *     *       *
+//example  :   ./printMcInfo 0 output.txt 1000 pipijpsi1.rtraw pipijpsi2.rtraw ....
+

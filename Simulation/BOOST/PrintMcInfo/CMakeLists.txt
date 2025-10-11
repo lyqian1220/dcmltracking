@@ -1,0 +1,19 @@
+boss_add_module(PrintMcInfo
+    SOURCES
+        src/PrintMcInfo.cxx
+        src/Digi.cxx
+        src/McTruth.cxx
+    LINK
+        Gaudi::GaudiKernel
+        DstEvent
+        EventModel
+        EvtRecEvent
+        BesROOT
+        MdcRawEvent
+        TofRawEvent
+        EmcRawEvent
+        MucRawEvent
+        ParticleID
+        VertexFit
+        McTruth
+)

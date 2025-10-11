@@ -4,6 +4,7 @@
 #include "GaudiKernel/Algorithm.h"
 #include "GaudiKernel/Bootstrap.h"
 #include "GaudiKernel/IDataProviderSvc.h"
+#include "GaudiKernel/IDataManagerSvc.h"
 #include "GaudiKernel/IPartPropSvc.h"
 #include "GaudiKernel/ISvcLocator.h"
 #include "GaudiKernel/MsgStream.h"
@@ -40,8 +41,10 @@ MdcDumpAlg::MdcDumpAlg(const std::string &name, ISvcLocator *pSvcLocator) : Algo
     declareProperty("debug", debug = false);
     declareProperty("csvFileName", csvFileName = "data.csv");
     declareProperty("maxBatchSize", maxBatchSize = 50000);
-    declareProperty("minHits", minHits = 6);
-    declareProperty("particleList", particleList);
+    declareProperty("minHits", minHits = 6); // <6 cannot form a track
+    declareProperty("motherParticleList", motherParticleList);
+    declareProperty("targetProcess", targetProcess);
+    declareProperty("isFilter", isFilter = true);
 }
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *
 StatusCode MdcDumpAlg::initialize()
@@ -73,7 +76,7 @@ StatusCode MdcDumpAlg::initialize()
         return StatusCode::FAILURE;
     }
     particleDataTable = partPropSvc->PDT();
-
+    
     return StatusCode::SUCCESS;
 }
 
@@ -95,12 +98,6 @@ StatusCode MdcDumpAlg::execute()
         mdcTrackUtil = MdcTrackUtil::instance();
     }
 
-    /// Open output file
-    if ((0 == (iEvent % maxBatchSize)) && (!openCsvFile()))
-    {
-        return StatusCode::FAILURE;
-    }
-
     /// Get EventHeader
     SmartDataPtr<Event::EventHeader> eventHeader(eventSvc(), "/Event/EventHeader");
     if (!eventHeader)
@@ -111,9 +108,10 @@ StatusCode MdcDumpAlg::execute()
 
     int run = eventHeader->runNumber();
     int evt = eventHeader->eventNumber();
+
     if (debug)
     {
-        std::cout << run << " " << evt << std::endl;
+        std::cout << "RUN: " << run << " EVT: " << evt << std::endl;
     }
 
     /// Get event start time
@@ -133,18 +131,21 @@ StatusCode MdcDumpAlg::execute()
         std::cout << "RecEsTimeCol is empty, skip this event" << std::endl;
         return StatusCode::SUCCESS;
     }
-
+    
     /// Get MC particles
     std::unordered_map<int, std::array<double, 6>> mcParticleMap; // trackIndex vs initial position and momentum map
+    std::unordered_map<int, int> motherMap;         // trackIndex vs mother McParticle map
     SmartDataPtr<Event::McParticleCol> mcParticleCol(eventSvc(), "/Event/MC/McParticleCol");
     if (!mcParticleCol)
     {
         std::cout << "Could not find McParticleCol" << std::endl;
         return StatusCode::SUCCESS;
     }
+
+    if (debug) std::cout << "=====Mother info=====" << std::endl;
     Event::McParticleCol::iterator iterMc = mcParticleCol->begin();
     for (; iterMc != mcParticleCol->end(); iterMc++)
-    {  
+    {   
         int truthID = (*iterMc)->trackIndex() % 10000;
         mcParticleMap[truthID] = {
             (*iterMc)->initialPosition().x(),
@@ -152,7 +153,16 @@ StatusCode MdcDumpAlg::execute()
             (*iterMc)->initialPosition().z(),
             (*iterMc)->initialFourMomentum().x(),
             (*iterMc)->initialFourMomentum().y(),
-            (*iterMc)->initialFourMomentum().z()};
+            (*iterMc)->initialFourMomentum().z(),};
+
+        int motherPID = -1;
+        if(!(*iterMc)->primaryParticle())
+        {
+            motherPID = (*iterMc)->mother().particleProperty();
+        }
+        if (debug) std::cout << "truthID: " << truthID << ", pid: " << motherPID << std::endl;
+        motherMap[truthID] = motherPID;
+    
     } // end of loop over McParticleCol
 
     /// Get MdcMcHitCol
@@ -183,105 +193,170 @@ StatusCode MdcDumpAlg::execute()
 
     // sort MdcDigiVec by gid
     MdcTrackUtil::instance()->sortMdcDigiVec(mdcDigiVec);
+
+    MdcDigiCol* newDigiCol = new MdcDigiCol;
+    for (const MdcDigi* digi : mdcDigiVec) {
+        if (digi != nullptr) {  
+            MdcDigi* newDigi = new MdcDigi(digi->identify(), digi->getTimeChannel(), digi->getChargeChannel());
+            newDigi->setTrackIndex(digi->getTrackIndex());
+            newDigi->setOverflow(digi->getOverflow());
+            newDigiCol->push_back(newDigi);
+        }
+    }
     
-    idTupleCount.clear();
-
-    if (particleList.size()){
-        
-        for (const MdcDigi *digi : mdcDigiVec)
+    trackStatsMap.clear();
+    MdcDigiCol::const_iterator digi;
+    for (digi = newDigiCol->begin(); digi != newDigiCol->end(); ++digi)
+    {
+        int trackIndex = (*digi)->getTrackIndex();
+        if(trackIndex < 0) continue; // skip noise mixed hits
+        unsigned layer = MdcID::layer((*digi)->identify());
+        unsigned wire = MdcID::wire((*digi)->identify());
+        int gid = mdcGeomSvc->Wire(layer, wire)->Id();
+        std::string digiProcess = "0";
+        if (mdcMcHitMap.find(gid) != mdcMcHitMap.end())
         {
-            int trackIndex = digi->getTrackIndex();
-            if(trackIndex < 0) continue; // skip noise mixed hits
-
-            unsigned layer = MdcID::layer(digi->identify());
-            unsigned cell = MdcID::wire(digi->identify());
-            int gid = mdcGeomSvc->Wire(layer, cell)->Id();
-            float PID=0;
-            if (mdcMcHitMap.find(gid) != mdcMcHitMap.end())
-            {
-                const MdcMcHit *mcHit = mdcMcHitMap[gid];
-                PID = mcHit->getCurrentTrackPID();
-            }
-
-            int trackID = trackIndex / 10000;
-            int truthID = trackIndex % 10000;
-            std::tuple<int, int, int> idTuple = {truthID, trackID, PID};
-            idTupleCount[idTuple]++;
+            const MdcMcHit *mcHit = mdcMcHitMap[gid];
+            digiProcess = mcHit->getCreatorProcess();
         }
 
-        std::cout << "\n(truthID, trackID, PID) results: " << std::endl;
-        std::vector<int> validPIDs;
-        for (const auto& entry : idTupleCount) {
-            int truthID = std::get<0>(entry.first);    // truthID
-            int trackID = std::get<1>(entry.first);    // trackID
-            int PID = std::get<2>(entry.first);        // PID
-            int count = entry.second;                  // count
-            std::cout << "(" << truthID << ", " << trackID << ", " << PID << "): count=" << count << std::endl;
-            if (count < minHits) {
-                continue;
-            }
-            validPIDs.push_back(PID);
-        }
+        int trackID = trackIndex / 10000;
+        int truthID = trackIndex % 10000;
+        std::tuple<int, int> idTuple = {truthID, trackID};
 
-        bool found = false;
-        for (int pid : validPIDs) {
-            if (std::find(particleList.begin(), particleList.end(), pid)!= particleList.end()) {
-                found = true;
-            }
+        int motherPID = 0;
+        if (motherMap.find(truthID) != motherMap.end())
+        {
+            motherPID = motherMap[truthID];
         }
-        if (!found) {
-            if (debug) {
-                std::cout << "No valid tracks found for specified particleList in this event, skip it." << std::endl;
-            }
-            return StatusCode::SUCCESS;
+        
+        trackStatsMap[idTuple].nhits++;               // Increment total count
+        trackStatsMap[idTuple].nlayers.insert(layer);  // Add layer to set (auto-de-duplicates)
+        trackStatsMap[idTuple].mother = motherPID; // Store the mother PID for this truthID
+        trackStatsMap[idTuple].process = digiProcess;     // Store the process (last one encountered)
+
+    }
+
+    if (debug) {
+        std::cout << "=====Track statistics=====" << std::endl;
+        std::cout << "truthID\t trackID\t    nhits\t nlayers\t motherPID\t process\n";
+        for (const auto& entry : trackStatsMap) {
+            // Extract IDs from the tuple key
+            int truthID = std::get<0>(entry.first);
+            int trackID = std::get<1>(entry.first);
+            
+            // Get statistics for this entry
+            const TrackStatistics& stats = entry.second;
+
+            // Print formatted results
+            std::cout << truthID << "\t " 
+                    << trackID << ":   " 
+                    << stats.nhits << "\t" 
+                    << stats.nlayers.size() << "\t"
+                    << stats.mother << "\t"
+                    << stats.process << "\n";
         }
     }
 
+    bool skipEvent = false;
+    std::set<std::tuple<int, int>> noiseTracks;
+    for (const auto& entry : trackStatsMap) {
+        const auto& idTuple = entry.first;
+        const auto& stats = entry.second;
+        
+        if (stats.nhits < 6 || stats.nlayers.size() < 6) {
+            noiseTracks.insert(idTuple); // 标记为噪声track
+        }
+    }
+
+    if (debug && !noiseTracks.empty()) {
+        std::cout << "Noise tracks (nhits < 6 or layers < 6):" << std::endl;
+        for (const auto& idTuple : noiseTracks) {
+            int truthID = std::get<0>(idTuple);
+            int trackID = std::get<1>(idTuple);
+            std::cout << "  truthID: " << truthID << ", trackID: " << trackID << std::endl;
+        }
+    }
+
+    for (const auto& entry : trackStatsMap) {
+        const auto& idTuple = entry.first;
+        const auto& stats = entry.second;
+        
+        if (noiseTracks.count(idTuple)) {
+            continue;
+        }
+
+        auto itMother = std::find(motherParticleList.begin(), motherParticleList.end(), stats.mother);
+        if (itMother == motherParticleList.end()) {
+            if (debug){
+                cout << "truthID: " << std::get<0>(idTuple) << " (mother no matched) skipped!!!" << endl;
+            }
+            skipEvent = true;
+            if(debug) cout << "1Event skipped!!! for " << run << ", " << evt << endl;
+            setFilterPassed(false);
+            break;
+        }
+
+        auto itProcess = std::find(targetProcess.begin(), targetProcess.end(), stats.process);
+        if (itProcess == targetProcess.end()) {
+            if (debug){
+                cout << "truthID: " << std::get<0>(idTuple) << " (process no matched) skipped!!!" << endl;
+            }
+            skipEvent = true;
+            if(debug) cout << "2Event skipped!!! for " << run << ", " << evt << endl;
+            setFilterPassed(false);
+            break;
+        }
+        
+    }
+    if (isFilter && skipEvent) {
+        cout << "3Event skipped!!! for " << run << ", " << evt << endl;
+        return StatusCode::SUCCESS;
+    }
+
+    /// Open output file
+    if ((0 == (iEvent % maxBatchSize)) && (!openCsvFile()))
+    {
+        return StatusCode::FAILURE;
+    }
+    
     std::map<int, int> old2new;
     int newId = 1;
-    for (const MdcDigi *digi : mdcDigiVec)
+
+    // MdcDigiVec::const_iterator Digi;
+    // for (Digi = mdcDigiVec.begin(); Digi != mdcDigiVec.end(); Digi++)
+    int nDigi = 0;
+    MdcDigiCol::const_iterator Digi;  // MdcDigiCol的const迭代器
+    for (Digi = newDigiCol->begin(); Digi != newDigiCol->end(); ++Digi)
     {
-        bool isLowCount = false;
-        float PID=0;
+        bool isMarkedNoise = false;
         int truthID = -1;
         int trackID = -1;
-        int trackIndex = digi->getTrackIndex();
-        if(debug){cout << "Original trackIndex: " << trackIndex << endl;}
+        int trackIndex = (*Digi)->getTrackIndex();
+        if (debug) cout << "===trackIndex===  " << trackIndex << endl;
 
-        if(trackIndex > 0){
+        if (trackIndex > 0) {
             trackID = trackIndex / 10000;
             truthID = trackIndex % 10000;
-            if(debug){cout << "truthID: " << truthID << ", trackID: " << trackID << endl;}
-            if (particleList.size()){
-                unsigned layer = MdcID::layer(digi->identify());
-                unsigned cell = MdcID::wire(digi->identify());
-                int gid = mdcGeomSvc->Wire(layer, cell)->Id();
-                if (mdcMcHitMap.find(gid) != mdcMcHitMap.end())
+            if (debug) cout << "truthID: " << truthID << ", trackID: " << trackID << endl;
+
+            if (isFilter) {
+                std::tuple<int, int> idTuple = {truthID, trackID};
+                if (noiseTracks.count(idTuple))
                 {
-                    const MdcMcHit *mcHit = mdcMcHitMap[gid];
-                    PID = mcHit->getCurrentTrackPID();
+                    isMarkedNoise = true;
+                    (*Digi)->setTrackIndex( -1 * trackIndex );
+                    if (debug && trackIndex != (*Digi)->getTrackIndex()) cout <<(*Digi)->getTrackIndex() << " is marked as noise mixed hit." << endl;
+                    
                 }
-                std::tuple<int, int, int> idTuple = {truthID, trackID, PID};
-                auto it = idTupleCount.find(idTuple);
-                int currentCount = (it != idTupleCount.end()) ? it->second : 0;
-                
-                isLowCount = (currentCount < minHits); // minHits=6
-                if(debug){
-                    if (isLowCount) {
-                        cout << "Low count hit: truthID=" << truthID 
-                            << ", trackID=" << trackID 
-                            << ", PID=" << PID 
-                            << ", count=" << currentCount << endl;
-                    }
-                }
-            }
+            }  
         }
 
         int adjustedTrackId = 0; // Adjusted track index for output, 0 is noise, signal starts from 1
         int oldId = 0; // 0 for noise, signal start from 1
         if (trackID != -1)
         {   
-            if (particleList.size() == 0 || !isLowCount)
+            if ((!isMarkedNoise && isFilter)||(!isFilter))
             {   
                 oldId = trackID + 1; // Adjust index to start from 1
                 auto it = old2new.find(oldId);
@@ -292,20 +367,20 @@ StatusCode MdcDumpAlg::execute()
                     ++newId;
                 }
                 adjustedTrackId = old2new.at(oldId);
-            }
+            } 
             
         }
 
-        unsigned layer = MdcID::layer(digi->identify());
-        unsigned wire = MdcID::wire(digi->identify());
+        unsigned layer = MdcID::layer((*Digi)->identify());
+        unsigned wire = MdcID::wire((*Digi)->identify());
         int gid = mdcGeomSvc->Wire(layer, wire)->Id();
         int sLayer = (int)layer / 4;
         int localLayer = (int)layer % 4;
-        double T0Walk = mdcCalibFunSvc->getT0(layer, wire) + mdcCalibFunSvc->getTimeWalk(layer, digi->getChargeChannel());
-        double rawDriftTime = RawDataUtil::MdcTime(digi->getTimeChannel()) - t0 - T0Walk;
+        double T0Walk = mdcCalibFunSvc->getT0(layer, wire) + mdcCalibFunSvc->getTimeWalk(layer, (*Digi)->getChargeChannel());
+        double rawDriftTime = RawDataUtil::MdcTime((*Digi)->getTimeChannel()) - t0 - T0Walk;
         double rawDriftDist = mdcCalibFunSvc->driftTimeToDist(rawDriftTime, layer, wire, 0, 0) / 10.; // mm to cm
         int lrCalib = 2;                                                                              // lr unknown
-        int adc = digi->getChargeChannel();
+        int adc = (*Digi)->getChargeChannel();
         double rawDriftDistErr = 0.1 * mdcCalibFunSvc->getSigma(layer, lrCalib, rawDriftDist * 10., 0, 0, 0., adc); // Calib special resolution mm -> cm
         int turnId = 0;
         if (turnIdMap.find(gid) != turnIdMap.end())
@@ -332,13 +407,14 @@ StatusCode MdcDumpAlg::execute()
         int lrAmbig = 0;
         int charge = 0;
         std::string process = "0";
-        // int isSecondary = 1;
+
         // get MdcMcHit from hit map
+        int PID=0;
         if (mdcMcHitMap.find(gid) != mdcMcHitMap.end())
         {
             const MdcMcHit *mcHit = mdcMcHitMap[gid];
             process = mcHit->getCreatorProcess();
-            // isSecondary = mcHit->getIsSecondary();
+
             if (trackID == -1)
             {
                 continue; // skip noise mixed and secondary hits
@@ -365,10 +441,7 @@ StatusCode MdcDumpAlg::execute()
         }
 
         bool isSignal = false; // Flag to indicate if the track is a signal track
-        if (adjustedTrackId > 0)
-        {
-            isSignal = true;
-        }
+        if (adjustedTrackId > 0) isSignal = true;
 
         double initialPosX = 0;
         double initialPosY = 0;
@@ -376,6 +449,7 @@ StatusCode MdcDumpAlg::execute()
         double initialMomX = 0;
         double initialMomY = 0;
         double initialMomZ = 0;
+
         if ((mcParticleMap.find(truthID) != mcParticleMap.end()) && isSignal)
         {
             initialPosX = mcParticleMap[truthID][0];
@@ -386,7 +460,13 @@ StatusCode MdcDumpAlg::execute()
             initialMomZ = mcParticleMap[truthID][5];
         }
 
-        if (isLowCount){
+        int motherPID =0;
+        if (motherMap.find(truthID) != motherMap.end())
+        {
+            motherPID = motherMap[truthID];
+        }
+        
+        if (isMarkedNoise){
             PID =0;
             charge =0;
             lrAmbig =0;
@@ -396,11 +476,17 @@ StatusCode MdcDumpAlg::execute()
             momX =0;
             momY =0;
             momZ =0;
+            
         }
 
+        if (debug) {
+            csvFile << run << "," << evt << ","
+                    << truthID << "," << trackID << ",";
+        } else {
+            csvFile << run << "," << evt << ",";
+        }
+        
         csvFile
-            << run << ","
-            << evt << ","
             << adjustedTrackId << ","
             << gid << ","
             << layer << ","
@@ -428,8 +514,31 @@ StatusCode MdcDumpAlg::execute()
             << initialPosZ << ","
             << initialMomX << ","
             << initialMomY << ","
-            << initialMomZ << ","
-            << endl;
+            << initialMomZ << ",";
+
+        if (debug) {
+            csvFile << process << "," << motherPID << ",";
+        }
+
+        csvFile << endl;
+        nDigi++;
+            
+    }
+    
+    DataObject* aDigiCol;
+    SmartIF<IDataManagerSvc> dataManSvc( eventSvc() );
+    eventSvc()->findObject( "/Event/Digi/MdcDigiCol", aDigiCol );
+    if ( aDigiCol )
+    {
+      dataManSvc->clearSubTree( "/Event/Digi/MdcDigiCol" );
+      eventSvc()->unregisterObject( "/Event/Digi/MdcDigiCol" );
+    }
+
+    StatusCode sc  = eventSvc()->registerObject( EventModel::Digi::MdcDigiCol, newDigiCol );
+    if ( !sc.isSuccess() )
+    {
+      log << MSG::FATAL << " Could not register collection" << endmsg;
+      return StatusCode::FAILURE;
     }
 
     iEvent++;
@@ -460,11 +569,16 @@ bool MdcDumpAlg::openCsvFile()
         std::cout << "open new file:" << fName.str() << std::endl;
         std::cout << "iEvent " << iEvent << " maxBatchSize " << maxBatchSize << std::endl;
     }
-
-    csvFile << "run,event,trackIndex,gid,layer,wire,localLayer,sLayer,rawDriftDist,rawDriftDistErr,middleX,middleY,"
-            << "isSignal,PID,charge,turnId,scaledFltLen,lrAmbig,"
-            << "posX,posY,posZ,momX,momY,momZ,initialPosX,initialPosY,initialPosZ,initialMomX,initialMomY,initialMomZ" << std::endl;
-    
+    // check
+    if (debug) {
+        csvFile << "run,event,truthID,trackID,trackIndex,gid,layer,wire,localLayer,sLayer,rawDriftDist,rawDriftDistErr,middleX,middleY,"
+                << "isSignal,PID,charge,turnId,scaledFltLen,lrAmbig,"
+                << "posX,posY,posZ,momX,momY,momZ,initialPosX,initialPosY,initialPosZ,initialMomX,initialMomY,initialMomZ,process,motherPID" << std::endl;
+    } else {
+        csvFile << "run,event,trackIndex,gid,layer,wire,localLayer,sLayer,rawDriftDist,rawDriftDistErr,middleX,middleY,"
+                << "isSignal,PID,charge,turnId,scaledFltLen,lrAmbig,"
+                << "posX,posY,posZ,momX,momY,momZ,initialPosX,initialPosY,initialPosZ,initialMomX,initialMomY,initialMomZ" << std::endl;
+    }
 
     iFile++;
     return true;
