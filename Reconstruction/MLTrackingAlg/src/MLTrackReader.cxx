@@ -248,7 +248,7 @@ void MLTrackReader::readHitsFromCSV(const std::string fileName)
             }
 
             // Data: event,t_run,t_event,t_particle,t_trackIndex,recTrackId,if_cond,p_beta,if_rec,p_momx,p_momy,p_momz,p_posx,p_posy,p_posz,
-            // p_charge,t_gid,t_middle_x,t_middle_y,t_rawdriftDist,t_rawD    riftDistErr,t_tdc,p_ccoords_0,p_ccoords_1,p_ccoords_2
+            // p_charge,t_gid,t_middle_x,t_middle_y,t_rawdriftDist,t_rawDriftDistErr,t_tdc,p_ccoords_0,p_ccoords_1,p_ccoords_2
 
             std::pair<int, int> evt_label(abs(std::stoi(row[1])), std::stoi(row[2]));
 
@@ -257,9 +257,9 @@ void MLTrackReader::readHitsFromCSV(const std::string fileName)
                 int recTrackId = std::stoi(row[5]);
                 Hit hit = {
                     recTrackId,
-                    std::stoi(row[16]), // gid
-                    std::stod(row[19]), // driftDist
-                    std::stod(row[20]), // driftDistErr
+                    std::stoi(row[19]), // gid
+                    std::stod(row[25]), // driftDist
+                    std::stod(row[26]), // driftDistErr
                     std::stod(row[14])  // posZ
                 };
                 hitsMap[evt_label][recTrackId].push_back(hit);

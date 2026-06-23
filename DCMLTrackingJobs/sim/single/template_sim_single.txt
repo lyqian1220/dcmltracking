@@ -6,6 +6,8 @@ ApplicationMgr.TopAlg += {"SingleParticleGun"};
 SingleParticleGun.PdgCode = PARTICLEPDG;
 SingleParticleGun.MinPt = 0.15;
 SingleParticleGun.MaxPt = 1.5;
+//SingleParticleGun.MinTheta = 0.6435;//0.8
+//SingleParticleGun.MaxTheta = 2.5001;//-0.8
 SingleParticleGun.MinTheta = 0.37638348;//0.93
 SingleParticleGun.MaxTheta = 2.7652092;//-0.93
 SingleParticleGun.ModePt = 3;//FixedMode = 1, GaussMode = 2,FlatMode  = 3
@@ -38,7 +40,7 @@ G4Svc.BoostLab = false;
 // run ID
 RealizationSvc.RunIdList = {-55780,0,-55800};
 
-RootCnvSvc.digiRootOutputFile = "OUTPUTDIR/rtraw/single_mixed_PARTICLENAME_FILEID.rtraw";
+RootCnvSvc.digiRootOutputFile = "OUTPUTDIR/rtraw/single_PARTICLENAME_mixed_FILEID.rtraw";
 
 MessageSvc.OutputLevel  = 5;
 

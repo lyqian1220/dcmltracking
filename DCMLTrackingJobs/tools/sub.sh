@@ -1,11 +1,11 @@
 #!/bin/bash
 
 # 基础目录
-BASE_DIR="/sharefs/bes/lyqian1220/dataset_v1/single/pipi_curl1"
+BASE_DIR="/sharefs/bes/lyqian1220/dataset_v2/single/pipi/test/3w"
 # 数据集拆分
-SPLITS=("train" "validation")
+SPLITS=("test")
 # 粒子类型变量（可根据需要添加其他类型，如e+、e-等）
-PARTICLES=("pi+")
+PARTICLES=("pi-")
 
 # 遍历每个数据集目录
 for split in "${SPLITS[@]}"; do

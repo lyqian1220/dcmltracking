@@ -67,12 +67,14 @@ MultiParticleGun::MultiParticleGun(const std::string &name, ISvcLocator *pSvcLoc
   declareProperty("MinTheta", m_minTheta = 0.);
   declareProperty("MincosTheta", m_mincosTheta = -1.0);
   declareProperty("MinPhi", m_minPhi = 0.);
+  declareProperty("MinDeltaPhi", m_minDeltaPhi = 0.);
 
   declareProperty("MaxPt", m_maxPt = 100.);
   declareProperty("MaxE", m_maxE = 100.);
   declareProperty("MaxTheta", m_maxTheta = CLHEP::pi);
   declareProperty("MaxcosTheta", m_maxcosTheta = 1.0);
   declareProperty("MaxPhi", m_maxPhi = CLHEP::twopi);
+  declareProperty("MaxDeltaPhi", m_maxDeltaPhi = CLHEP::twopi);
 
   declareProperty("SigmaPt", m_sigmaPt = 0.1);
   declareProperty("SigmaE", m_sigmaE = 0.1);
@@ -163,6 +165,13 @@ StatusCode MultiParticleGun::genInitialize()
           << "     Will set Phi mode to Fixed!!!" << endmsg;
       m_PhiGenMode = MultiParticleGunGenMode::FixedMode;
     }
+    if (m_maxDeltaPhi < m_minDeltaPhi || m_minDeltaPhi < 0.0 || m_maxDeltaPhi > CLHEP::twopi)
+    {
+      log << MSG::ERROR << " deltaPhi (dPhi) min and max out of range.  \n"
+          << "     Will reset dPhi to [0, 2pi]!!!" << endmsg;
+      m_minDeltaPhi = 0.0;
+      m_maxDeltaPhi = CLHEP::twopi;
+    }
     break;
   case MultiEnergyMode::EMode:
     if (!m_EGenMode && (m_minE > m_requestedE || m_maxE < m_requestedE) || m_maxE < m_minE)
@@ -183,6 +192,13 @@ StatusCode MultiParticleGun::genInitialize()
           << "     Will set Phi mode to Fixed!!!" << endmsg;
       m_PhiGenMode = MultiParticleGunGenMode::FixedMode;
     }
+    if (m_maxDeltaPhi < m_minDeltaPhi || m_minDeltaPhi < 0.0 || m_maxDeltaPhi > CLHEP::twopi)
+    {
+      log << MSG::ERROR << " deltaPhi (dPhi) min and max out of range.  \n"
+          << "     Will reset dPhi to [0, 2pi]!!!" << endmsg;
+      m_minDeltaPhi = 0.0;
+      m_maxDeltaPhi = CLHEP::twopi;
+    }
     break;
   }
   m_events = 0;
@@ -198,6 +214,7 @@ StatusCode MultiParticleGun::callGenerator()
 
   m_fourMomList.clear();
   m_fourPosList.clear();
+  double lastPhi = 0.0;
   // Save the random number seeds in the event
   for (int i = 0; i < m_nParticle; ++i)
   {
@@ -237,9 +254,16 @@ StatusCode MultiParticleGun::callGenerator()
       //                           m_minTheta, m_maxTheta);
       cosTheta = generateValue(m_ThetaGenMode, m_requestedTheta, m_sigmaTheta,
                                m_mincosTheta, m_maxcosTheta);
-      phi = generateValue(m_PhiGenMode, m_requestedPhi, m_sigmaPhi,
-                          m_minPhi, m_maxPhi);
-
+      if(i == 0){                         
+        phi = generateValue(m_PhiGenMode, m_requestedPhi, m_sigmaPhi,
+                            m_minPhi, m_maxPhi);
+      }
+      else{
+        double deltaPhi = generateValue(MultiParticleGunGenMode::FlatMode, -999, -999,
+                                        m_minDeltaPhi, m_maxDeltaPhi);
+        processPhi(deltaPhi, lastPhi);
+      }  
+      lastPhi = phi;
       // Transform to x,y,z coordinates
       //
       theta = acos(cosTheta);
@@ -255,8 +279,16 @@ StatusCode MultiParticleGun::callGenerator()
                         m_minE, m_maxE);
       theta = generateValue(m_ThetaGenMode, m_requestedTheta, m_sigmaTheta,
                             m_minTheta, m_maxTheta);
-      phi = generateValue(m_PhiGenMode, m_requestedPhi, m_sigmaPhi,
-                          m_minPhi, m_maxPhi);
+      if(i == 0){                         
+        phi = generateValue(m_PhiGenMode, m_requestedPhi, m_sigmaPhi,
+                            m_minPhi, m_maxPhi);
+      }
+      else{
+        double deltaPhi = generateValue(MultiParticleGunGenMode::FlatMode, -999, -999,
+                                        m_minDeltaPhi, m_maxDeltaPhi);
+        processPhi(deltaPhi, lastPhi);
+      }
+      lastPhi = phi;
 
       // Transform to x,y,z coordinates
       //
@@ -364,4 +396,30 @@ double MultiParticleGun::generateValue(int mode, double val, double sigma,
     log << MSG::ERROR << "Unknown Generation Mode" << endmsg;
     return 0.;
   }
+}
+
+double MultiParticleGun::processPhi(double deltaPhi, double lastPhi)
+{
+  // Randomly decide to add or subtract deltaPhi
+  CLHEP::HepRandomEngine *engine = p_BesRndmGenSvc->GetEngine("SINGLE");
+  double sign = CLHEP::RandFlat::shoot(engine, 0.0, 1.0);
+  double newphi = 0.0;
+  if (sign < 0.5)
+  {
+    newphi = lastPhi + deltaPhi;
+  }
+  else
+  {
+    newphi = lastPhi - deltaPhi;
+  }
+  // Ensure phi is within the range [0, 2*pi]
+  while (newphi < 0.0)
+  {
+    newphi += CLHEP::twopi;
+  }
+  while (newphi >= CLHEP::twopi)
+  {
+    newphi -= CLHEP::twopi;
+  }
+  return newphi;
 }
